@@ -362,17 +362,20 @@ export class NonoVrmStage {
       const side = new THREE.Vector3(1, 0, 0).applyQuaternion(headQuat).normalize();
 
       if (divePreset === 'stayup') {
-        // 夜更かしモード3D：机に両腕重ねて顎を乗せて見守る、はぴほスタジオ風ドアップ！
+        // 夜更かしモード3D：FOV 33.0 ＋ 少し上からの見下ろしアングルで、手前の白い両腕が下の服を隠す神構図！
+        this.camera.fov = 33.0;
+        this.camera.updateProjectionMatrix();
+
         const camPos = headPos
           .clone()
-          .addScaledVector(forward, 0.96)
-          .addScaledVector(side, 0.08)
-          .add(new THREE.Vector3(0, 0.085, 0));
+          .addScaledVector(forward, 0.66)
+          .addScaledVector(side, 0.055)
+          .add(new THREE.Vector3(0, 0.27, 0));
 
         const lookTarget = headPos
           .clone()
-          .addScaledVector(side, -0.01)
-          .add(new THREE.Vector3(0, 0.055, 0));
+          .addScaledVector(side, -0.008)
+          .add(new THREE.Vector3(0, 0.025, 0));
 
         this.baseForward.copy(forward);
         this.baseCamPos.copy(camPos);
@@ -384,19 +387,21 @@ export class NonoVrmStage {
         this.lookAtAnchor = camPos.clone();
         this.lookAtTarget.position.copy(camPos);
       } else if (divePreset === 'soine') {
-        // 添い寝モード3D：枕に頭を乗せて横になった斜め低重心＆超至近距離の甘とろ目線！
-        this.camera.up.set(-0.34, 0.94, 0).normalize();
+        // 添い寝モード3D：FOV 33.0 ＋ 上からの見下ろし＆枕元斜めロール＆低重心（下の服を見せない密着構図）
+        this.camera.fov = 33.0;
+        this.camera.updateProjectionMatrix();
+        this.camera.up.set(-0.28, 0.96, 0).normalize();
 
         const camPos = headPos
           .clone()
-          .addScaledVector(forward, 0.90)
-          .addScaledVector(side, 0.03)
-          .add(new THREE.Vector3(0, 0.03, 0));
+          .addScaledVector(forward, 0.62)
+          .addScaledVector(side, 0.025)
+          .add(new THREE.Vector3(0, 0.23, 0));
 
         const lookTarget = headPos
           .clone()
-          .addScaledVector(side, -0.015)
-          .add(new THREE.Vector3(0, 0.072, 0));
+          .addScaledVector(side, -0.012)
+          .add(new THREE.Vector3(0, 0.045, 0));
 
         this.baseForward.copy(forward);
         this.baseCamPos.copy(camPos);
@@ -408,6 +413,8 @@ export class NonoVrmStage {
         this.lookAtAnchor = camPos.clone();
         this.lookAtTarget.position.copy(camPos);
       } else {
+        this.camera.fov = 26;
+        this.camera.updateProjectionMatrix();
         // 顔にもっと寄りつつ、左下まで肩と髪でしっかり埋める密着ガチ恋アングル（乃々ちゃん版）
         const camPos = headPos
           .clone()
