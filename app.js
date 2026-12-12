@@ -151,8 +151,13 @@ function updateClockHud() {
 
 function resolveInitialDay() {
   const jst = getJstNow();
-  if (jst.month === 12 && jst.day >= 1 && jst.day <= 25) return jst.day;
-  if (jst.month === 12 && jst.day > 25) return 25;
+  if (jst.month === 12) {
+    // 毎晩23時更新に合わせて、0:00〜22:59は前日23時公開回を「最新の夜」として表示
+    const activeDay = jst.hour >= 23 ? jst.day : jst.day - 1;
+    if (activeDay >= 1 && activeDay <= 25) return activeDay;
+    if (activeDay > 25) return 25;
+    return 1;
+  }
   return 12;
 }
 

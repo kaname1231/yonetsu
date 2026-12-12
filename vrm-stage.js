@@ -200,9 +200,9 @@ export class NonoVrmStage {
     if (head) head.getWorldPosition(headPos);
     if (chest) chest.getWorldPosition(chestPos);
 
-    // 顔〜鎖骨・リボンが大きく収まるガチ恋距離（少し覗き込む目線）
-    const focusY = THREE.MathUtils.lerp(chestPos.y, headPos.y, 0.72);
-    this.camera.position.set(0, headPos.y + 0.01, 0.96);
+    // 顔が画面のど真ん中に収まり、頭頂部が上部HUDに被らないガチ恋距離
+    const focusY = headPos.y + 0.075;
+    this.camera.position.set(0, headPos.y + 0.06, 0.94);
     this.camera.lookAt(0, focusY, 0);
 
     this.lookAtBaseY = headPos.y;
@@ -355,20 +355,31 @@ export class NonoVrmStage {
     const em = this.vrm.expressionManager;
     if (!em) return;
 
-    const speed = Math.min(1, delta * 5.0);
+    // 表情ごとの最適フル値（happy/relaxedは1.0全振りで半目にならず綺麗に笑顔にする）
+    const expressionTargets = {
+      happy: 1.0,
+      relaxed: 1.0,
+      surprised: 0.42,
+      sad: 0.55,
+    };
+
+    const speed = Math.min(1, delta * 7.0);
     for (const key of Object.keys(this.expressionWeights)) {
-      const target = this.targetExpression === key ? 0.72 : 0;
+      const target = this.targetExpression === key ? (expressionTargets[key] ?? 1.0) : 0;
       this.expressionWeights[key] = THREE.MathUtils.lerp(this.expressionWeights[key], target, speed);
       em.setValue(key, this.expressionWeights[key]);
     }
 
-    // リアルタイム音声リップシンク（なめらか補間）
+    // リアルタイム音声リップシンク（笑顔中も口が開きすぎない上品な口パクに調整）
     const lipSpeed = Math.min(1, delta * 18.0);
     this.mouthOpen = THREE.MathUtils.lerp(this.mouthOpen, this.externalMouthLevel, lipSpeed);
 
-    const aa = THREE.MathUtils.clamp(this.mouthOpen * 0.92, 0, 0.88);
-    const oh = THREE.MathUtils.clamp(this.mouthOpen * 0.32 * (0.5 + 0.5 * Math.sin(this.elapsed * 11)), 0, 0.35);
-    const ih = THREE.MathUtils.clamp(this.mouthOpen * 0.25 * (0.5 + 0.5 * Math.cos(this.elapsed * 9)), 0, 0.28);
+    const isSmiling = this.expressionWeights.happy > 0.35 || this.expressionWeights.relaxed > 0.35;
+    const maxMouth = isSmiling ? 0.24 : 0.42;
+
+    const aa = THREE.MathUtils.clamp(this.mouthOpen * maxMouth, 0, maxMouth);
+    const oh = THREE.MathUtils.clamp(this.mouthOpen * (maxMouth * 0.4) * (0.5 + 0.5 * Math.sin(this.elapsed * 11)), 0, maxMouth * 0.45);
+    const ih = THREE.MathUtils.clamp(this.mouthOpen * (maxMouth * 0.3) * (0.5 + 0.5 * Math.cos(this.elapsed * 9)), 0, maxMouth * 0.35);
 
     em.setValue('aa', aa);
     em.setValue('oh', oh);
