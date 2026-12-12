@@ -415,6 +415,7 @@ function initVrm() {
   });
 
   vrmStage.load('../assets/vrm/annulus.vrm', {
+    stayupPoseUrl: '../assets/poses/annulus-stayup.pose.json',
     poseUrl: '../assets/poses/annulus-summer.pose.json',
     initialMode: 'dive-stayup',
   }).catch(() => {});

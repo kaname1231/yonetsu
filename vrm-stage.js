@@ -59,6 +59,7 @@ export class NonoVrmStage {
     this.relationshipZoom = 0;
     this.targetRelationshipZoom = 0;
     this.cachedPoseData = null;
+    this.cachedStayupPoseData = null;
 
     this._initRenderer();
   }
@@ -111,7 +112,7 @@ export class NonoVrmStage {
     this.renderer.setSize(w, h, false);
   }
 
-  async load(url, { poseUrl, initialMode = 'auto' } = {}) {
+  async load(url, { poseUrl, stayupPoseUrl, initialMode = 'auto' } = {}) {
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
 
@@ -125,6 +126,17 @@ export class NonoVrmStage {
       }
     }
     this.cachedPoseData = poseData;
+
+    let stayupPoseData = null;
+    if (stayupPoseUrl) {
+      try {
+        const res = await fetch(stayupPoseUrl);
+        if (res.ok) stayupPoseData = await res.json();
+      } catch (_) {
+        stayupPoseData = null;
+      }
+    }
+    this.cachedStayupPoseData = stayupPoseData;
 
     return new Promise((resolve, reject) => {
       loader.load(
@@ -149,14 +161,21 @@ export class NonoVrmStage {
           this.vrm = vrm;
           this.scene.add(vrm.scene);
 
-          const hasPose = Boolean(poseData?.pose || poseData?.Format === 'hapiho.pose');
-          if (initialMode === 'dive-stayup' && hasPose) {
+          const hasSoinePose = Boolean(poseData?.pose || poseData?.Format === 'hapiho.pose');
+          const hasStayupPose = Boolean(stayupPoseData?.pose || stayupPoseData?.Format === 'hapiho.pose');
+          if (initialMode === 'dive-stayup' && hasStayupPose) {
+            this._applyPoseJson(vrm, stayupPoseData);
+            this.baseExpressions = { happy: 0.24, relaxed: 0.28, surprised: 0, sad: 0 };
+            this.expressionWeights = { ...this.baseExpressions };
+            this._captureBaseQuaternions(vrm);
+            this._frameCameraToPortrait(vrm, true, { divePreset: 'stayup' });
+          } else if (initialMode === 'dive-stayup' && hasSoinePose) {
             this._applyPoseJson(vrm, poseData);
             this.baseExpressions = { happy: 0.22, relaxed: 0.34, surprised: 0, sad: 0 };
             this.expressionWeights = { ...this.baseExpressions };
             this._captureBaseQuaternions(vrm);
-            this._frameCameraToPortrait(vrm, true, { divePreset: 'stayup' });
-          } else if (hasPose && initialMode !== 'stayup') {
+            this._frameCameraToPortrait(vrm, true, { divePreset: 'soine' });
+          } else if (hasSoinePose && initialMode !== 'stayup') {
             this._applyPoseJson(vrm, poseData);
             this._captureBaseQuaternions(vrm);
             this._frameCameraToPortrait(vrm, true);
@@ -304,22 +323,25 @@ export class NonoVrmStage {
   }
 
   /**
-   * 深月DIVE専用：夜更かしモード（机に顎乗せ見守りドアップ）⇄ 添い寝モード（枕元・斜め低重心）切替
+   * 深月DIVE専用：夜更かしモード（頬杖・作業見守りポーズ）⇄ 添い寝モード（FOV33・顎乗せ上目遣い神ドアップ）切替
    */
   setDivePoseMode(mode) {
     if (!this.vrm) return;
-    const hasPose = Boolean(this.cachedPoseData?.pose || this.cachedPoseData?.Format === 'hapiho.pose');
-    if (hasPose) {
+    const hasSoinePose = Boolean(this.cachedPoseData?.pose || this.cachedPoseData?.Format === 'hapiho.pose');
+    const hasStayupPose = Boolean(this.cachedStayupPoseData?.pose || this.cachedStayupPoseData?.Format === 'hapiho.pose');
+
+    if (mode === 'soine' && hasSoinePose) {
       this._applyPoseJson(this.vrm, this.cachedPoseData);
-      if (mode === 'soine') {
-        this.baseExpressions = { happy: 0.24, relaxed: 0.68, surprised: 0, sad: 0 };
-        this.setExpression('relaxed', 3600);
-      } else {
-        this.baseExpressions = { happy: 0.22, relaxed: 0.34, surprised: 0, sad: 0 };
-        this.setExpression('happy', 2200);
-      }
+      this.baseExpressions = { happy: 0.24, relaxed: 0.62, surprised: 0, sad: 0 };
+      this.setExpression('relaxed', 3400);
       this._captureBaseQuaternions(this.vrm);
-      this._frameCameraToPortrait(this.vrm, true, { divePreset: mode === 'soine' ? 'soine' : 'stayup' });
+      this._frameCameraToPortrait(this.vrm, true, { divePreset: 'soine' });
+    } else if (hasStayupPose) {
+      this._applyPoseJson(this.vrm, this.cachedStayupPoseData);
+      this.baseExpressions = { happy: 0.24, relaxed: 0.28, surprised: 0, sad: 0 };
+      this.setExpression('happy', 2200);
+      this._captureBaseQuaternions(this.vrm);
+      this._frameCameraToPortrait(this.vrm, true, { divePreset: 'stayup' });
     } else {
       this._applyNaturalPose(this.vrm);
       this._captureBaseQuaternions(this.vrm);
@@ -362,20 +384,20 @@ export class NonoVrmStage {
       const side = new THREE.Vector3(1, 0, 0).applyQuaternion(headQuat).normalize();
 
       if (divePreset === 'stayup') {
-        // 夜更かしモード3D：FOV 33.0 ＋ 少し上からの見下ろしアングルで、手前の白い両腕が下の服を隠す神構図！
-        this.camera.fov = 33.0;
+        // 夜更かしモード3D：頭頂に満月の余白をたっぷり残しつつ、ポーズ全体が上品に収まる作業見守り距離！
+        this.camera.fov = 28.0;
         this.camera.updateProjectionMatrix();
 
         const camPos = headPos
           .clone()
-          .addScaledVector(forward, 0.66)
-          .addScaledVector(side, 0.055)
-          .add(new THREE.Vector3(0, 0.27, 0));
+          .addScaledVector(forward, 1.45)
+          .addScaledVector(side, 0.06)
+          .add(new THREE.Vector3(0, 0.06, 0));
 
         const lookTarget = headPos
           .clone()
-          .addScaledVector(side, -0.008)
-          .add(new THREE.Vector3(0, 0.025, 0));
+          .addScaledVector(side, 0.0)
+          .add(new THREE.Vector3(0, -0.02, 0));
 
         this.baseForward.copy(forward);
         this.baseCamPos.copy(camPos);
@@ -387,21 +409,20 @@ export class NonoVrmStage {
         this.lookAtAnchor = camPos.clone();
         this.lookAtTarget.position.copy(camPos);
       } else if (divePreset === 'soine') {
-        // 添い寝モード3D：FOV 33.0 ＋ 上からの見下ろし＆枕元斜めロール＆低重心（下の服を見せない密着構図）
+        // 添い寝モード3D：FOV 33.0 ＋ 少し上からの見下ろしアングルで、両腕に顎乗せ＆下の服を隠す神構図！
         this.camera.fov = 33.0;
         this.camera.updateProjectionMatrix();
-        this.camera.up.set(-0.28, 0.96, 0).normalize();
 
         const camPos = headPos
           .clone()
-          .addScaledVector(forward, 0.62)
-          .addScaledVector(side, 0.025)
-          .add(new THREE.Vector3(0, 0.23, 0));
+          .addScaledVector(forward, 0.65)
+          .addScaledVector(side, 0.05)
+          .add(new THREE.Vector3(0, 0.26, 0));
 
         const lookTarget = headPos
           .clone()
-          .addScaledVector(side, -0.012)
-          .add(new THREE.Vector3(0, 0.045, 0));
+          .addScaledVector(side, -0.008)
+          .add(new THREE.Vector3(0, 0.025, 0));
 
         this.baseForward.copy(forward);
         this.baseCamPos.copy(camPos);
