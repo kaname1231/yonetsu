@@ -91,6 +91,7 @@ body {
   height: 100%;
   object-fit: cover;
   display: block;
+  filter: brightness(1.12) saturate(1.06);
   transition: opacity 0.6s ease;
 }
 
@@ -100,10 +101,10 @@ body {
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(10, 12, 24, 0.62) 0%,
-    rgba(10, 12, 24, 0.04) 26%,
-    rgba(10, 12, 24, 0.12) 56%,
-    rgba(8, 10, 20, 0.94) 100%
+    rgba(12, 14, 28, 0.34) 0%,
+    rgba(12, 14, 28, 0.0) 22%,
+    rgba(12, 14, 28, 0.04) 64%,
+    rgba(10, 12, 24, 0.72) 100%
   );
 }
 
@@ -119,7 +120,7 @@ body {
 
 .nono-2d-wrap {
   position: absolute;
-  inset: 72px 0 132px 0;
+  inset: 52px 0 120px 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -128,12 +129,12 @@ body {
 }
 
 .nono-2d-img {
-  height: 85%;
+  height: 98%;
   width: auto;
   max-width: none;
   object-fit: contain;
   object-position: bottom;
-  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
+  filter: brightness(1.06) drop-shadow(0 16px 30px rgba(0, 0, 0, 0.4));
 }
 
 @media (prefers-reduced-motion: no-preference) {

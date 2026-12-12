@@ -71,17 +71,17 @@ export class NonoVrmStage {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
 
-    // VRM MToon 本来の肌色・髪色を忠実に発色させるニュートラルライティング
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x3b3d54, 0.55);
-    this.scene.add(hemi);
+    // VRM MToon の白肌・透き通る髪色・瞳をパッと明るく出す正面寄りの柔らかライティング
+    const ambient = new THREE.AmbientLight(0xfff6fa, 0.95);
+    this.scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
-    keyLight.position.set(0.6, 1.8, 2.0);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+    keyLight.position.set(0.35, 1.4, 2.4);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xffe4f0, 0.25);
-    rimLight.position.set(-1.2, 1.6, -1.2);
-    this.scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(0xffeaf2, 0.55);
+    fillLight.position.set(-1.1, 1.2, 1.6);
+    this.scene.add(fillLight);
 
     this.scene.add(this.lookAtTarget);
 
@@ -182,13 +182,13 @@ export class NonoVrmStage {
     if (rLower) rLower.rotation.set(0.16, -0.32, 0.14);
     if (lHand) lHand.rotation.set(0.05, 0, -0.08);
     if (rHand) rHand.rotation.set(0.05, 0, 0.08);
-    if (spine) spine.rotation.set(0.02, 0, 0);
-    if (head) head.rotation.set(0.02, 0, 0);
+    if (spine) spine.rotation.set(0.055, 0, 0);
+    if (head) head.rotation.set(-0.02, 0, 0.035);
   }
 
   /**
-   * 縦画面の「ラブプラス距離」にカメラを自動フレーミング
-   * 顔が画面の上寄り中央（メッセージ枠に被らない高さ）に美しく収まる構図
+   * 縦画面の「ガチ恋距離」にカメラを自動フレーミング
+   * 囁きが届くくらい近く、それでいて顔が上下UIに被らず瞳が主役になる構図
    */
   _frameCameraToPortrait(vrm) {
     vrm.scene.updateMatrixWorld(true);
@@ -200,9 +200,9 @@ export class NonoVrmStage {
     if (head) head.getWorldPosition(headPos);
     if (chest) chest.getWorldPosition(chestPos);
 
-    // 上部HUDバーに頭頂部が被らず、下部セリフ枠にも顔が被らない絶妙なバストアップ構図
-    const focusY = THREE.MathUtils.lerp(chestPos.y, headPos.y, 0.56);
-    this.camera.position.set(0, headPos.y - 0.02, 1.56);
+    // 顔〜鎖骨・リボンが大きく収まるガチ恋距離（少し覗き込む目線）
+    const focusY = THREE.MathUtils.lerp(chestPos.y, headPos.y, 0.72);
+    this.camera.position.set(0, headPos.y + 0.01, 0.96);
     this.camera.lookAt(0, focusY, 0);
 
     this.lookAtBaseY = headPos.y;
@@ -278,7 +278,7 @@ export class NonoVrmStage {
     const rUpper = h.getNormalizedBoneNode('rightUpperArm');
 
     if (spine) {
-      spine.rotation.x = 0.02 + breath;
+      spine.rotation.x = 0.055 + breath;
       spine.rotation.z = sway * 0.5;
     }
     if (chest) {
@@ -308,8 +308,8 @@ export class NonoVrmStage {
     }
     if (head) {
       head.rotation.y = this.smoothLookX * 0.16 * motionScale + Math.sin(t * 0.55) * 0.02 * motionScale;
-      head.rotation.x = (-this.smoothLookY * 0.08 + nodOffset) * motionScale;
-      head.rotation.z = Math.sin(t * 0.65) * 0.025 * motionScale;
+      head.rotation.x = (-0.02 - this.smoothLookY * 0.08 + nodOffset) * motionScale;
+      head.rotation.z = (0.03 + Math.sin(t * 0.65) * 0.022) * motionScale;
     }
 
     // VRM LookAtターゲット更新
