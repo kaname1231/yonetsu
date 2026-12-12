@@ -1,0 +1,42 @@
+[
+  {
+    "id": "v01",
+    "file": "./assets/voices/v01-connected.mp3",
+    "text": "「わ、ほんとに繋がったっ……」",
+    "expression": "surprised",
+    "fallbackImage": "./assets/images/nono-normal.png",
+    "temp": "37.2℃"
+  },
+  {
+    "id": "v02",
+    "file": "./assets/voices/v02-greeting.mp3",
+    "text": "「…あ、あのっ…こんばんは…私、です…」",
+    "expression": "happy",
+    "fallbackImage": "./assets/images/nono-smile.png",
+    "temp": "37.4℃"
+  },
+  {
+    "id": "v03",
+    "file": "./assets/voices/v03-close-voice.mp3",
+    "text": "「こんなに声が近いの、ドキドキしますね…耳が、むずむずする…」",
+    "expression": "relaxed",
+    "fallbackImage": "./assets/images/nono-normal.png",
+    "temp": "37.7℃"
+  },
+  {
+    "id": "v04",
+    "file": "./assets/voices/v04-senpai-voice.mp3",
+    "text": "「……先輩の声、だからかな…」",
+    "expression": "relaxed",
+    "fallbackImage": "./assets/images/nono-sleep.png",
+    "temp": "38.0℃"
+  },
+  {
+    "id": "v05",
+    "file": "./assets/voices/v05-goodnight.mp3",
+    "text": "「寝るときは、ベッド行ってくださいね。おやすみなさい、先輩…また明日…」",
+    "expression": "happy",
+    "fallbackImage": "./assets/images/nono-smile.png",
+    "temp": "37.5℃"
+  }
+]

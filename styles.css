@@ -1,0 +1,396 @@
+:root {
+  --bg-deep: #070810;
+  --surface-canvas: #0c0e1a;
+  --surface-hud: rgba(11, 13, 24, 0.68);
+  --surface-sheet: rgba(16, 19, 34, 0.96);
+  --border-soft: rgba(255, 224, 236, 0.22);
+  --accent-rose: #f43f5e;
+  --accent-rose-soft: #fda4af;
+  --accent-teal: #5eead4;
+  --text-main: #f8f4f7;
+  --text-muted: #cbd5e1;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "BIZ UDPGothic", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage-wrapper {
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.outer-blur-bg {
+  display: none;
+}
+
+@media (min-width: 520px) {
+  .outer-blur-bg {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(28px) brightness(0.45);
+    transform: scale(1.1);
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+}
+
+.mobile-canvas {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  max-width: 440px;
+  overflow: hidden;
+  background: var(--surface-canvas);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 228, 238, 0.14);
+}
+
+@media (min-width: 520px) {
+  .mobile-canvas {
+    height: min(94dvh, 880px);
+    border-radius: 2.2rem;
+  }
+}
+
+/* 背景レイヤー */
+.scene-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.scene-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.6s ease;
+}
+
+.scene-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 12, 24, 0.62) 0%,
+    rgba(10, 12, 24, 0.04) 26%,
+    rgba(10, 12, 24, 0.12) 56%,
+    rgba(8, 10, 20, 0.94) 100%
+  );
+}
+
+/* キャラクター層（2D立ち絵＋3D VRMキャンバス） */
+.character-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+.nono-2d-wrap {
+  position: absolute;
+  inset: 72px 0 132px 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 0.55s ease;
+}
+
+.nono-2d-img {
+  height: 85%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nono-2d-img {
+    animation: gentleBreathe 4.8s ease-in-out infinite;
+  }
+}
+
+.vrm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.65s ease;
+  pointer-events: none;
+}
+
+.vrm-canvas.is-ready {
+  opacity: 1;
+}
+
+/* HUD ＆ コマンド領域 */
+.hud-top {
+  position: relative;
+  z-index: 20;
+  padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 0.85rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.hud-top > * {
+  pointer-events: auto;
+}
+
+.hud-bottom {
+  position: relative;
+  z-index: 20;
+  padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.lp-hud {
+  background: var(--surface-hud);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-soft);
+}
+
+.lp-msgbox {
+  background: linear-gradient(180deg, rgba(16, 17, 30, 0.76) 0%, rgba(10, 11, 20, 0.92) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 214, 229, 0.32);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* ============================================================
+   Modern Web Guidance 準拠: ネイティブ <dialog> トップレイヤーアニメーション
+   ============================================================ */
+dialog.sheet-dialog {
+  margin: auto auto 0 auto;
+  width: min(100%, 440px);
+  max-width: 100%;
+  max-height: 84dvh;
+  padding: 0;
+  border: none;
+  border-top: 1px solid rgba(255, 214, 229, 0.28);
+  border-radius: 1.85rem 1.85rem 0 0;
+  background: var(--surface-sheet);
+  color: var(--text-main);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.32s;
+  transition-timing-function: var(--ease-spring);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet-dialog {
+    transform: translateY(48px);
+  }
+}
+
+dialog.sheet-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.sheet-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(4, 6, 14, 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.3s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.sheet-dialog[open]:where(:not([data-closing])) {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.sheet-dialog[open]:where(:not([data-closing])) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet-dialog[open]:where(:not([data-closing])) {
+    transform: translateY(0);
+  }
+  @starting-style {
+    dialog.sheet-dialog[open]:where(:not([data-closing])) {
+      transform: translateY(48px);
+    }
+  }
+}
+
+dialog.sheet-dialog[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgba(4, 6, 14, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+@starting-style {
+  dialog.sheet-dialog[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgba(4, 6, 14, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+/* ライトボックス用 <dialog> */
+dialog.lightbox-dialog {
+  margin: auto;
+  width: min(94vw, 760px);
+  max-height: 90dvh;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 1.25rem;
+  background: rgba(10, 12, 22, 0.96);
+  color: var(--text-main);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.25s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.lightbox-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.lightbox-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(0, 0, 0, 0.85);
+}
+
+dialog.lightbox-dialog[open]:where(:not([data-closing])) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.lightbox-dialog[open]:where(:not([data-closing])) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet-dialog,
+  dialog.lightbox-dialog {
+    transition-duration: 0.1s;
+  }
+}
+
+/* アニメーション */
+@keyframes gentleBreathe {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-5px) scale(1.007); }
+}
+
+@keyframes pulseRing {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.16); opacity: 0.6; }
+}
+
+.call-pulse {
+  animation: pulseRing 2.1s ease-in-out infinite;
+}
+
+@keyframes floatUp {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
+  20% { opacity: 1; transform: translate(-50%, -14px) scale(1.12); }
+  100% { opacity: 0; transform: translate(-50%, -66px) scale(0.92); }
+}
+
+.tap-heart {
+  position: absolute;
+  pointer-events: none;
+  z-index: 30;
+  animation: floatUp 1s var(--ease-spring) forwards;
+  text-shadow: 0 2px 12px rgba(244, 114, 182, 0.9);
+}
+
+@keyframes sakuraDrift {
+  0% { transform: translateY(-10%) translateX(0) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.75; }
+  100% { transform: translateY(110%) translateX(48px) rotate(290deg); opacity: 0; }
+}
+
+.petal {
+  position: absolute;
+  width: 9px;
+  height: 13px;
+  background: radial-gradient(circle at 30% 30%, #fff0f5, #f9a8d4);
+  border-radius: 80% 10% 80% 10%;
+  pointer-events: none;
+  animation: sakuraDrift linear infinite;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(249, 168, 212, 0.35);
+  border-radius: 9999px;
+}
+
+/* 音声再生中の波紋インジケーター */
+@keyframes waveBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.voice-wave span {
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #fda4af;
+  animation: waveBar 0.65s ease-in-out infinite;
+}
+
+.voice-wave span:nth-child(2) { animation-delay: 0.15s; }
+.voice-wave span:nth-child(3) { animation-delay: 0.3s; }

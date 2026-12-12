@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>夜熱 YONETSU — 23時、佐倉乃々との秘密の記憶</title>
+  <meta name="description" content="23時だけ開く、後輩女子・佐倉乃々とのひそやかな夜会話『夜熱』公式ポータル。毎晩の通話ログ・夏のDiscord記録・深月DIVEへの入口。" />
+  <meta name="theme-color" content="#070810" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.2/lib/three-vrm.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="stage-wrapper">
+    <!-- PC表示時の外側ぼかし背景 -->
+    <img id="outerBlurBg" src="./assets/images/bg-room.jpg" alt="" aria-hidden="true" class="outer-blur-bg" />
+
+    <!-- ============================================================ -->
+    <!-- ラブプラス風・縦型モバイルファースト ステージ -->
+    <!-- ============================================================ -->
+    <main id="mobileCanvas" class="mobile-canvas select-none">
+
+      <!-- 1. フルスクリーン空間背景 -->
+      <div class="scene-layer">
+        <img id="sceneImg" src="./assets/images/bg-room.jpg" alt="先輩の夜の部屋"
+             fetchpriority="high" width="1080" height="1080" class="scene-media" />
+        <video id="sceneHanabiVideo" src="./assets/videos/hanabi-loop.mp4"
+               loop muted playsinline preload="none" width="540" height="960"
+               class="scene-media hidden"></video>
+        <div class="scene-vignette"></div>
+      </div>
+
+      <!-- 夜桜パーティクル -->
+      <div id="petalBox" class="hidden absolute inset-0 z-10 pointer-events-none overflow-hidden" aria-hidden="true"></div>
+
+      <!-- 2. キャラクター層（0.1秒で2D透過立ち絵を即表示 → 裏でVRM 1.0へシームレス切替！） -->
+      <div id="characterStage" class="character-stage" role="button" tabindex="0"
+           aria-label="佐倉乃々に話しかける（タップでボイス再生と表情変化）">
+        <div id="nono2dWrap" class="nono-2d-wrap">
+          <img id="nono2dImg" src="./assets/images/nono-normal.png" alt="佐倉乃々"
+               fetchpriority="high" width="900" height="506" class="nono-2d-img" />
+        </div>
+        <canvas id="vrmCanvas" class="vrm-canvas" aria-hidden="true"></canvas>
+      </div>
+
+      <!-- 3. トップHUD（リアルタイム日付・23:00時計・微熱・3D/2D切替・場所切替） -->
+      <header class="hud-top">
+        <div class="flex items-start justify-between gap-2">
+          <!-- 左：リアルタイム日付・時刻・微熱温度 -->
+          <div class="lp-hud rounded-2xl px-3 py-2 flex items-center gap-2.5">
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="hudDate" class="text-xs font-bold tracking-wider text-rose-200">12/12</span>
+                <span id="hudClock" class="text-base font-mono font-bold text-white leading-none">23:00</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5 text-xs text-slate-200">
+                <span id="liveLamp" class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                <span id="hudLoc">先輩の部屋</span>
+              </div>
+            </div>
+            <div class="h-7 w-px bg-white/15"></div>
+            <div class="text-center">
+              <p class="text-[10px] text-rose-200/85 leading-none">夜熱</p>
+              <p id="hudTemp" class="text-xs font-mono font-bold text-rose-100 mt-0.5">37.2℃</p>
+            </div>
+          </div>
+
+          <!-- 右：3D VRM状態／切替ボタン ＆ 場所切替 -->
+          <div class="flex items-center gap-1.5">
+            <button id="vrmModeBtn" type="button"
+                    class="lp-hud h-11 px-3 rounded-2xl text-xs font-semibold text-rose-100 hover:bg-white/15 transition cursor-pointer">
+              3D読込中…
+            </button>
+            <button id="sceneCycleBtn" type="button" aria-label="場所を切り替える"
+                    class="lp-hud h-11 px-3 rounded-2xl text-xs font-semibold text-amber-100 hover:bg-white/15 transition cursor-pointer">
+              場所 ↻
+            </button>
+          </div>
+        </div>
+
+        <!-- 今夜の話数ピル（1タップで通話シートへ） -->
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" data-open-sheet="call"
+                  class="lp-hud px-3 py-1.5 rounded-full flex items-center gap-2 text-xs text-white hover:border-rose-300/60 transition cursor-pointer max-w-[76%]">
+            <span class="call-pulse inline-block w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="pillEpisode" class="truncate">今夜：第12夜『初めての、声が近すぎる夜』</span>
+          </button>
+          <span id="hudCountdown" class="lp-hud px-2.5 py-1.5 rounded-full text-xs text-amber-200 font-medium shrink-0">
+            あと13夜
+          </span>
+        </div>
+      </header>
+
+      <!-- 4. ボトムエリア：セリフウィンドウ ＋ スッキリ4コマンドバー -->
+      <footer class="hud-bottom">
+        <div id="dialogueCard" class="lp-msgbox rounded-2xl px-4 py-3 cursor-pointer active:scale-[0.99] transition"
+             role="button" tabindex="0" aria-label="乃々ちゃんのボイスを聴く">
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold tracking-wider text-rose-200">佐倉 乃々</span>
+              <span id="voiceHint" class="text-[11px] text-slate-300/85">タップで声が聴けます 🔊</span>
+              <span id="voiceWave" class="voice-wave hidden items-center gap-0.5 ml-1" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </span>
+            </div>
+            <span id="loveHeart" class="text-xs text-rose-300 font-semibold">♡ × 1</span>
+          </div>
+          <p id="dialogueText" class="text-sm text-white leading-relaxed min-h-[42px]">
+            「わ、ほんとに繋がったっ……先輩、起きてたんですね。今夜も23時、少しだけお話しましょ？」
+          </p>
+        </div>
+
+        <!-- ラブプラス風 4大コマンド（タップ領域52px以上確保） -->
+        <nav class="lp-hud rounded-2xl p-1.5 grid grid-cols-4 gap-1.5 text-center" aria-label="メインメニュー">
+          <button type="button" data-open-sheet="call"
+                  class="min-h-[54px] rounded-xl bg-rose-500/30 hover:bg-rose-500/45 border border-rose-300/45 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer">
+            <span class="text-sm font-bold text-rose-50">通話</span>
+            <span class="text-[11px] text-rose-200">今夜・全25話</span>
+          </button>
+          <button type="button" data-open-sheet="records"
+                  class="min-h-[54px] rounded-xl bg-white/5 hover:bg-white/15 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer">
+            <span class="text-sm font-semibold text-white">記録</span>
+            <span class="text-[11px] text-slate-300">夏編・裏垢</span>
+          </button>
+          <button type="button" data-open-sheet="album"
+                  class="min-h-[54px] rounded-xl bg-white/5 hover:bg-white/15 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer">
+            <span class="text-sm font-semibold text-white">写真</span>
+            <span class="text-[11px] text-slate-300">映像・資料</span>
+          </button>
+          <button type="button" data-open-sheet="dive"
+                  class="min-h-[54px] rounded-xl bg-teal-500/25 hover:bg-teal-500/40 border border-teal-300/40 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer">
+            <span class="text-sm font-semibold text-teal-100">深月</span>
+            <span class="text-[11px] text-teal-200">推し配信者</span>
+          </button>
+        </nav>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- ネイティブ <dialog> ボトムシート（Modern Web Guidance 準拠） -->
+  <!-- ============================================================ -->
+  <dialog id="sheetDialog" class="sheet-dialog" closedby="any" aria-labelledby="sheetTitle">
+    <div class="px-5 pt-3 pb-2.5 border-b border-white/10 shrink-0">
+      <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-2">
+        <h1 id="sheetTitle" class="text-base font-bold text-white m-0">通話ログ</h1>
+        <button id="sheetCloseBtn" type="button" autofocus
+                class="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-slate-100 cursor-pointer transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+
+    <div class="p-4 overflow-y-auto thin-scroll space-y-4">
+
+      <!-- PANE 1: 通話（今夜の話数直通 ＋ 第12夜切り抜き再生 ＋ 全26チャプター目次） -->
+      <section id="pane-call" class="sheet-pane hidden space-y-3.5">
+        <div class="rounded-2xl p-3.5 bg-gradient-to-br from-rose-500/20 via-purple-500/10 to-transparent border border-rose-300/35 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span id="callDayLabel" class="font-bold text-rose-200">12/12 今夜の通話</span>
+            <span id="callTsLabel" class="font-mono text-slate-300">53:49〜</span>
+          </div>
+          <p id="callEpTitle" class="text-sm font-bold text-white m-0">第12夜『初めての、声が近すぎる夜』</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <a id="callYtLink" href="https://youtu.be/rQP-kYv1acQ?t=3229" target="_blank" rel="noopener"
+               class="py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-center shadow-lg shadow-rose-950/60 transition">
+              ▶ YouTube本編（53:49〜）へ直通 ↗
+            </a>
+            <button id="toggleClipBtn" type="button"
+                    class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-rose-100 font-semibold border border-white/15 cursor-pointer transition">
+              第12夜の切り抜きを観る
+            </button>
+          </div>
+
+          <div id="ep12ClipWrap" class="hidden pt-1">
+            <video id="ep12ClipVideo" controls playsinline loading="lazy" preload="none"
+                   width="540" height="960" src="./assets/videos/ep12-clip.mp4"
+                   class="w-full max-h-[340px] rounded-xl bg-black border border-white/15"></video>
+          </div>
+
+          <details class="text-xs text-slate-300 pt-1">
+            <summary class="cursor-pointer hover:text-white">日付を切り替えて別の日を覗く（12/1〜12/25）</summary>
+            <div class="mt-2 flex items-center gap-2">
+              <input id="simDayRange" type="range" min="1" max="25" value="12" class="flex-1 accent-rose-400 cursor-pointer" />
+              <span id="simDayVal" class="font-mono w-11 text-right">12/12</span>
+            </div>
+          </details>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-300">全25話＋特別編（タップで該当秒へ直通）</span>
+            <a href="https://www.youtube.com/watch?v=rQP-kYv1acQ" target="_blank" rel="noopener" class="text-rose-300 underline">頭から一気聴き</a>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+            <button type="button" data-filter="all" class="f-btn px-3 py-1.5 rounded-full bg-rose-500/35 text-white border border-rose-300/50 whitespace-nowrap cursor-pointer">すべて</button>
+            <button type="button" data-filter="ch1" class="f-btn px-3 py-1.5 rounded-full bg-white/5 text-slate-300 border border-white/10 whitespace-nowrap cursor-pointer">1章 談話室</button>
+            <button type="button" data-filter="ch2" class="f-btn px-3 py-1.5 rounded-full bg-white/5 text-slate-300 border border-white/10 whitespace-nowrap cursor-pointer">2章 通話編</button>
+            <button type="button" data-filter="ch3" class="f-btn px-3 py-1.5 rounded-full bg-white/5 text-slate-300 border border-white/10 whitespace-nowrap cursor-pointer">3章 夜桜・特別</button>
+          </div>
+          <div id="epList" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- PANE 2: 記録（夏編Discord記憶アーカイブ＋乃々裏垢@n0_0n_skr） -->
+      <section id="pane-records" class="sheet-pane hidden space-y-4">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-indigo-200">Season 2｜夜熱ディスコード（2026夏）</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 border border-white/15">記憶アーカイブ</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed m-0">
+            2026年8月1日〜14日。受験生の先輩と会えない夏休み、動画・Discord・裏垢の3層がリアルタイムに重なった14日間の記憶。
+          </p>
+          <img src="./assets/images/discord-notif.jpg" alt="佐倉乃々からのDiscord通知"
+               fetchpriority="low" loading="lazy" width="900" height="560"
+               class="w-full rounded-xl border border-white/15" />
+
+          <div class="rounded-xl bg-white/5 border border-indigo-300/25 p-3 space-y-2 text-xs">
+            <p class="font-semibold text-white m-0">📊 #佐倉 髪型アンケート（再現）</p>
+            <p class="text-slate-300 m-0">「あれから結構伸びたんです。前の長さと今の長さ、どっちが好きですか？」</p>
+            <button type="button" data-vote="bob" class="w-full px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 flex justify-between cursor-pointer">
+              <span>前の長さの方が好き（ボブ）</span><span id="vBob" class="font-mono">0%</span>
+            </button>
+            <button type="button" data-vote="semi" class="w-full px-3 py-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 flex justify-between cursor-pointer">
+              <span>今の長さの方が好き（セミロング）</span><span id="vSemi" class="font-mono text-emerald-200">100%</span>
+            </button>
+            <p id="vReply" class="hidden text-rose-200 pt-1 m-0"></p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-lightbox="./assets/images/discord-chat.jpg" data-caption="夜熱ディスコード #佐倉 8/1ログ"
+                    class="rounded-xl overflow-hidden border border-white/15 bg-black cursor-pointer">
+              <img src="./assets/images/discord-chat.jpg" alt="Discordログ" fetchpriority="low" loading="lazy" width="900" height="1100" class="w-full h-28 object-cover" />
+            </button>
+            <button type="button" data-lightbox="./assets/images/discord-poll.jpg" data-caption="夜熱ディスコード 髪型アンケート原本"
+                    class="rounded-xl overflow-hidden border border-white/15 bg-black cursor-pointer">
+              <img src="./assets/images/discord-poll.jpg" alt="アンケート原本" fetchpriority="low" loading="lazy" width="900" height="1100" class="w-full h-28 object-cover" />
+            </button>
+          </div>
+
+          <a href="https://www.youtube.com/watch?v=1rhr7qMxYNk" target="_blank" rel="noopener"
+             class="block w-full py-2.5 rounded-xl bg-indigo-500/35 hover:bg-indigo-500/50 text-center text-xs font-bold text-white border border-indigo-300/40 transition">
+            ▶ ディスコード第1〜7夜まとめ（22分）を聴く ↗
+          </a>
+        </div>
+
+        <div class="space-y-2.5 pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-white">🔒 佐倉乃々｜@23時の記録帳（裏垢）</span>
+            <a href="https://x.com/n0_0n_skr" target="_blank" rel="noopener" class="text-sky-300 underline">@n0_0n_skr ↗</a>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-lightbox="./assets/images/uraaka-0815.jpg" data-caption="2026/08/15 深夜 — 浴衣ホラゲ通話のあと"
+                    class="rounded-xl overflow-hidden border border-white/15 bg-black cursor-pointer">
+              <img src="./assets/images/uraaka-0815.jpg" alt="裏垢8/15" fetchpriority="low" loading="lazy" width="900" height="1950" class="w-full h-32 object-cover object-top" />
+            </button>
+            <button type="button" data-lightbox="./assets/images/uraaka-0310.jpg" data-caption="3/10 テスト前・クッキーの日の記録帳"
+                    class="rounded-xl overflow-hidden border border-white/15 bg-black cursor-pointer">
+              <img src="./assets/images/uraaka-0310.jpg" alt="裏垢3/10" fetchpriority="low" loading="lazy" width="900" height="750" class="w-full h-32 object-cover object-top" />
+            </button>
+            <button type="button" data-lightbox="./assets/images/uraaka-0317.jpg" data-caption="3/17 春色ラインナップの日の記録帳"
+                    class="rounded-xl overflow-hidden border border-white/15 bg-black cursor-pointer">
+              <img src="./assets/images/uraaka-0317.jpg" alt="裏垢3/17" fetchpriority="low" loading="lazy" width="900" height="820" class="w-full h-32 object-cover object-top" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 3: 写真・映像アルバム -->
+      <section id="pane-album" class="sheet-pane hidden space-y-4">
+        <div class="space-y-2.5">
+          <p class="text-xs font-bold text-rose-200 m-0">🎬 動く記憶（浴衣花火アニメ ＆ VRMコラボ）</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-xl overflow-hidden border border-white/15 bg-black flex flex-col">
+              <video src="./assets/videos/hanabi-loop.mp4" loop muted playsinline autoplay
+                     loading="lazy" preload="metadata" width="540" height="960"
+                     class="w-full h-44 object-cover"></video>
+              <button id="setHanabiBgBtn" type="button"
+                      class="w-full py-2 text-xs font-semibold text-amber-200 bg-white/5 hover:bg-white/15 cursor-pointer">
+                背景に設定する ✨
+              </button>
+            </div>
+            <div class="rounded-xl overflow-hidden border border-white/15 bg-black flex flex-col">
+              <video src="./assets/videos/vrm-dance.mp4" controls playsinline
+                     loading="lazy" preload="none" width="540" height="960"
+                     class="w-full h-44 object-cover"></video>
+              <div class="py-2 text-center text-xs text-teal-200 bg-white/5">乃々 × あにゅらす</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-3 border-t border-white/10">
+          <p class="text-xs font-bold text-rose-200 m-0">💿 秘蔵パッケージ ＆ 佐倉乃々 設定資料</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-lightbox="./assets/images/pkg-night.jpg" data-caption="『夜熱トークログ』豪華パッケージ版〈夜〉"
+                    class="rounded-xl overflow-hidden border border-white/15 bg-black cursor-pointer">
+              <img src="./assets/images/pkg-night.jpg" alt="豪華版夜" fetchpriority="low" loading="lazy" width="1200" height="800" class="w-full h-24 object-cover" />
+            </button>
+            <button type="button" data-lightbox="./assets/images/pkg-pink.jpg" data-caption="『夜熱トークログ』初回限定版〈さくら色〉"
+                    class="rounded-xl overflow-hidden border border-white/15 bg-black cursor-pointer">
+              <img src="./assets/images/pkg-pink.jpg" alt="初回限定版" fetchpriority="low" loading="lazy" width="1200" height="800" class="w-full h-24 object-cover" />
+            </button>
+            <button type="button" data-lightbox="./assets/images/nono-sheet.jpg" data-caption="佐倉乃々 キャラクター設定資料集"
+                    class="rounded-xl overflow-hidden border border-white/15 bg-black cursor-pointer">
+              <img src="./assets/images/nono-sheet.jpg" alt="設定資料集" fetchpriority="low" loading="lazy" width="1200" height="1500" class="w-full h-24 object-cover object-top" />
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 m-0">※タップすると高画質で拡大表示できます</p>
+        </div>
+      </section>
+
+      <!-- PANE 4: 深月DIVE（乃々ちゃんリスナー設定で繋がる世界！） -->
+      <section id="pane-dive" class="sheet-pane hidden space-y-3.5">
+        <div class="rounded-2xl p-3.5 bg-teal-500/15 border border-teal-300/35 flex items-start gap-3">
+          <img src="./assets/images/nono-smile.png" alt="佐倉乃々" fetchpriority="low" loading="lazy" width="900" height="506"
+               class="w-12 h-12 rounded-full object-cover object-top bg-white/10 border border-teal-200/60 shrink-0" />
+          <div class="text-xs space-y-1">
+            <p class="font-bold text-teal-200 m-0">乃々ちゃんのおすすめチャンネル</p>
+            <p class="text-slate-100 leading-relaxed m-0">
+              「先輩、眠れない夜に私がこっそり聴いてるV-Liverさんなんです。静かに沈む声で、すごく落ち着くんですよ🌕」
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-[#0e2633] to-[#121629] border border-teal-300/35 space-y-3">
+          <div>
+            <p class="text-[11px] tracking-[0.2em] text-teal-300 font-semibold m-0">SHINGETSU DIVE</p>
+            <h2 class="text-base font-bold text-white mt-0.5 mb-0">深月DIVE - あにゅらす🌕</h2>
+            <p class="text-xs text-slate-300 mt-1.5 mb-0 leading-relaxed">
+              『夜熱』全話の原作・脚本・声演を手がける創作者V-Liver。毎晩のおやすみボイス、バイノーラル添い寝ASMR、ノベル・百合ゲー朗読耐久、物語音楽の歌枠をお届けしています。
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <a href="https://www.youtube.com/@annulus614" target="_blank" rel="noopener"
+               class="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-center transition">▶ YouTube母艦</a>
+            <a href="https://www.instagram.com/annulus614/" target="_blank" rel="noopener"
+               class="py-2.5 rounded-xl bg-pink-500/25 hover:bg-pink-500/40 border border-pink-300/40 text-pink-100 text-center transition">Instagram</a>
+            <a href="https://www.tiktok.com/@annulus0614?lang=ja-JP" target="_blank" rel="noopener"
+               class="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-center transition">TikTok</a>
+            <a href="https://x.com/kaname1231_1231" target="_blank" rel="noopener"
+               class="py-2.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-sky-100 text-center transition">X（あにゅらす）</a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </dialog>
+
+  <!-- ライトボックス用 ネイティブ <dialog> -->
+  <dialog id="lightboxDialog" class="lightbox-dialog" closedby="any" aria-labelledby="lbCaption">
+    <div class="flex items-center justify-between gap-2 text-xs">
+      <h1 id="lbCaption" class="text-sm font-semibold text-white m-0"></h1>
+      <button id="lbCloseBtn" type="button" autofocus
+              class="h-8 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer">
+        ✕ 閉じる
+      </button>
+    </div>
+    <img id="lbImage" src="" alt="" class="w-full max-h-[75dvh] object-contain rounded-xl border border-white/15 bg-black/50" />
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

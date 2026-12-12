@@ -1,0 +1,31 @@
+{
+  "videoId": "rQP-kYv1acQ",
+  "episodes": [
+    { "id": 1, "chapter": "ch1", "title": "第1夜『眠れぬ夜、秘密の距離で』", "storyDate": "2/27", "ts": "00:00", "sec": 0 },
+    { "id": 2, "chapter": "ch1", "title": "第2夜『2月の終わり際、胸の奥で』", "storyDate": "2/28", "ts": "03:32", "sec": 212 },
+    { "id": 3, "chapter": "ch1", "title": "第3夜『特別な2月の終わりに』", "storyDate": "2/29", "ts": "05:48", "sec": 348 },
+    { "id": 4, "chapter": "ch1", "title": "第4夜『夜更けに溶けるココア』", "storyDate": "3/1", "ts": "10:56", "sec": 656 },
+    { "id": 5, "chapter": "ch1", "title": "第5夜『はしゃぐ声、甘く窘める指先』", "storyDate": "3/2", "ts": "15:00", "sec": 900 },
+    { "id": 6, "chapter": "ch1", "title": "第6夜『三月三日の、やわらかい戯れ』", "storyDate": "3/3", "ts": "19:54", "sec": 1194 },
+    { "id": 7, "chapter": "ch1", "title": "第7夜『不意打ちの指先、ずるい理由』", "storyDate": "3/4", "ts": "25:23", "sec": 1523 },
+    { "id": 8, "chapter": "ch1", "title": "第8夜『春の手前、夜に落ちる微熱』", "storyDate": "3/5", "ts": "31:59", "sec": 1919 },
+    { "id": 9, "chapter": "ch1", "title": "第9夜『黄色と赤のレシピノート × 未来思考』", "storyDate": "3/6", "ts": "36:34", "sec": 2194 },
+    { "id": 10, "chapter": "ch1", "title": "第10夜『夜の弱音に効く、おまじないの魔力』", "storyDate": "3/7", "ts": "41:11", "sec": 2471 },
+    { "id": 11, "chapter": "ch1", "title": "第11夜『夜熱クライシス、差し出された予想外』", "storyDate": "3/8", "ts": "47:52", "sec": 2872 },
+    { "id": 12, "chapter": "ch2", "title": "第12夜『初めての、声が近すぎる夜』", "storyDate": "3/9", "ts": "53:49", "sec": 3229 },
+    { "id": 13, "chapter": "ch2", "title": "第13夜『ぽやぽや通話と、バタークッキーの味』", "storyDate": "3/10", "ts": "59:15", "sec": 3555 },
+    { "id": 14, "chapter": "ch2", "title": "第14夜『勉強と読書と、言いかけたこと』", "storyDate": "3/11", "ts": "1:06:40", "sec": 4000 },
+    { "id": 15, "chapter": "ch2", "title": "第15夜『眠気とこぼれそうな言葉と』", "storyDate": "3/12", "ts": "1:12:16", "sec": 4336 },
+    { "id": 16, "chapter": "ch2", "title": "第16夜『昨夜の失態、合格点の甘い今夜』", "storyDate": "3/13", "ts": "1:16:17", "sec": 4577 },
+    { "id": 17, "chapter": "ch2", "title": "第17夜『ゆめのなか、おやすみの魔法で』", "storyDate": "3/14", "ts": "1:21:12", "sec": 4872 },
+    { "id": 18, "chapter": "ch2", "title": "第18夜『嬉しいサプライズ×まんまるお月様の意味』", "storyDate": "3/15", "ts": "1:26:37", "sec": 5197 },
+    { "id": 19, "chapter": "ch2", "title": "第19夜『ゆるんだ頬と、すこしの不思議』", "storyDate": "3/16", "ts": "1:33:09", "sec": 5589 },
+    { "id": 20, "chapter": "ch2", "title": "第20夜『春色ラインナップの後押し』", "storyDate": "3/17", "ts": "1:40:00", "sec": 6000 },
+    { "id": 21, "chapter": "ch2", "title": "第21夜『不安と焦燥、剥き出しの感情』", "storyDate": "3/18", "ts": "1:45:06", "sec": 6306 },
+    { "id": 22, "chapter": "ch3", "title": "第22夜『朦朧の熱、自問自答の本音』", "storyDate": "3/20", "ts": "1:54:27", "sec": 6867 },
+    { "id": 23, "chapter": "ch3", "title": "第23夜『躊躇いがちの感触、安堵の接触』", "storyDate": "3/21", "ts": "1:58:52", "sec": 7132 },
+    { "id": 24, "chapter": "ch3", "title": "第24夜『勢いまかせと、応える小指』", "storyDate": "3/22", "ts": "2:04:33", "sec": 7473 },
+    { "id": 25, "chapter": "ch3", "title": "最終夜『桜の下、闇に蕩ける熱の行方』", "storyDate": "3/23", "ts": "2:13:02", "sec": 7982 },
+    { "id": 26, "chapter": "ch3", "title": "特別編：思い出回想（クリスマス・プリンの日・4/1など）", "storyDate": "特別編", "ts": "2:16:00", "sec": 8160 }
+  ]
+}
