@@ -111,68 +111,71 @@
         </a>
       </header>
 
-      <!-- 4. ボトムエリア：セリフウィンドウ ＋ スッキリ4コマンドバー -->
+      <!-- 4. ボトムエリア：セリフウィンドウ ＋ 丸型スマホ絵文字5コマンド -->
       <footer class="hud-bottom">
         <div id="dialogueCard" class="lp-msgbox rounded-2xl px-4 py-3 cursor-pointer active:scale-[0.99] transition"
              role="button" tabindex="0" aria-label="乃々ちゃんのボイスを聴く">
-          <div class="flex items-center justify-between mb-1">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold tracking-wider text-rose-200">佐倉 乃々</span>
-              <span id="voiceHint" class="text-[11px] text-slate-300/85">タップで声が聴けます 🔊</span>
-              <span id="voiceWave" class="voice-wave hidden items-center gap-0.5 ml-1" aria-hidden="true">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="speakerName" class="text-xs font-bold tracking-wider text-rose-200 whitespace-nowrap">佐倉 乃々</span>
+              <button id="relModeBtn" type="button" aria-label="後輩モードと彼女モードを切り替える"
+                      class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 hover:bg-rose-500/30 border border-rose-200/35 text-rose-100 transition cursor-pointer whitespace-nowrap">
+                🎀 後輩モード ⇄
+              </button>
+              <span id="voiceWave" class="voice-wave hidden items-center gap-0.5 ml-0.5" aria-hidden="true">
                 <span></span><span></span><span></span>
               </span>
             </div>
-            <span id="loveHeart" class="text-xs text-rose-300 font-semibold">♡ × 1</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="voiceHint" class="text-[11px] text-slate-300/85">🔊</span>
+              <span id="loveHeart" class="text-xs text-rose-300 font-semibold">♡ × 1</span>
+            </div>
           </div>
-          <p id="dialogueText" class="text-sm text-white leading-relaxed min-h-[42px]">
+          <p id="dialogueText" class="text-sm text-white leading-relaxed min-h-[42px] m-0">
             「わ、ほんとに繋がったっ……先輩、起きてたんですね。今夜も23時、少しだけお話しましょ？」
           </p>
         </div>
 
-        <!-- ラブプラス風 繊細SVGアイコンメイン × 5コマンドバー -->
-        <nav class="lp-hud rounded-2xl p-1.5 grid grid-cols-5 gap-1 text-center" aria-label="メインメニュー">
+        <!-- スマホホーム画面風のぷっくり丸型アイコン × 5コマンド -->
+        <nav class="px-1 pt-0.5 grid grid-cols-5 gap-2 text-center" aria-label="メインメニュー">
           <button type="button" data-open-sheet="call" aria-label="通話（今夜・全25話）"
-                  class="min-h-[54px] rounded-xl bg-rose-500/30 hover:bg-rose-500/45 border border-rose-300/45 flex flex-col items-center justify-center gap-1 transition cursor-pointer text-rose-50">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-            </svg>
-            <span class="text-[10px] font-medium leading-none text-rose-100">通話</span>
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-rose-500/35 group-hover:bg-rose-500/55 group-active:scale-95 border-rose-300/60 shadow-lg shadow-rose-950/50 flex items-center justify-center text-xl transition">
+              📞
+            </span>
+            <span class="text-[11px] font-semibold text-rose-100 drop-shadow">通話</span>
           </button>
 
           <button type="button" data-open-sheet="records" aria-label="夏編（夜熱ディスコード）"
-                  class="min-h-[54px] rounded-xl bg-white/5 hover:bg-white/15 flex flex-col items-center justify-center gap-1 transition cursor-pointer text-indigo-100">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
-            <span class="text-[10px] font-medium leading-none text-slate-200">夏編</span>
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-indigo-500/30 group-hover:bg-indigo-500/50 group-active:scale-95 border-indigo-300/50 shadow-lg shadow-black/40 flex items-center justify-center text-xl transition">
+              💬
+            </span>
+            <span class="text-[11px] font-medium text-slate-100 drop-shadow">夏編</span>
           </button>
 
           <button type="button" data-open-sheet="uraaka" aria-label="裏垢（@n0_0n_skr 23時の記録帳）"
-                  class="min-h-[54px] rounded-xl bg-white/5 hover:bg-white/15 flex flex-col items-center justify-center gap-1 transition cursor-pointer text-amber-100">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-            </svg>
-            <span class="text-[10px] font-medium leading-none text-slate-200">裏垢</span>
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-amber-500/25 group-hover:bg-amber-500/45 group-active:scale-95 border-amber-300/45 shadow-lg shadow-black/40 flex items-center justify-center text-xl transition">
+              🔐
+            </span>
+            <span class="text-[11px] font-medium text-slate-100 drop-shadow">裏垢</span>
           </button>
 
           <button type="button" data-open-sheet="album" aria-label="写真・映像アルバム"
-                  class="min-h-[54px] rounded-xl bg-white/5 hover:bg-white/15 flex flex-col items-center justify-center gap-1 transition cursor-pointer text-pink-100">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-              <circle cx="8.5" cy="8.5" r="1.5"/>
-              <polyline points="21 15 16 10 5 21"/>
-            </svg>
-            <span class="text-[10px] font-medium leading-none text-slate-200">写真</span>
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-pink-500/25 group-hover:bg-pink-500/45 group-active:scale-95 border-pink-300/45 shadow-lg shadow-black/40 flex items-center justify-center text-xl transition">
+              📷
+            </span>
+            <span class="text-[11px] font-medium text-slate-100 drop-shadow">写真</span>
           </button>
 
           <button type="button" data-open-sheet="dive" aria-label="深月DIVE（あにゅらす）"
-                  class="min-h-[54px] rounded-xl bg-teal-500/25 hover:bg-teal-500/40 border border-teal-300/40 flex flex-col items-center justify-center gap-1 transition cursor-pointer text-teal-100">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-            </svg>
-            <span class="text-[10px] font-medium leading-none text-teal-100">深月</span>
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-teal-500/30 group-hover:bg-teal-500/50 group-active:scale-95 border-teal-300/55 shadow-lg shadow-black/40 flex items-center justify-center text-xl transition">
+              🌕
+            </span>
+            <span class="text-[11px] font-semibold text-teal-100 drop-shadow">深月</span>
           </button>
         </nav>
       </footer>

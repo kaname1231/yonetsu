@@ -52,6 +52,13 @@ export class NonoVrmStage {
     this._tmpQuat = new THREE.Quaternion();
     this._tmpEuler = new THREE.Euler();
 
+    // 彼女モード時の距離補正（ほんのり近くなる）
+    this.baseCamPos = new THREE.Vector3();
+    this.baseLookTarget = new THREE.Vector3();
+    this.baseForward = new THREE.Vector3(0, 0, 1);
+    this.relationshipZoom = 0;
+    this.targetRelationshipZoom = 0;
+
     this._initRenderer();
   }
 
@@ -241,21 +248,26 @@ export class NonoVrmStage {
     }
 
     if (isNesoberi) {
-      // 顔の正面ベクトルから少し斜め・やや高めの「寝そべり上目遣いガチ恋アングル」
-      // 両サイドのボブヘアが切れず、顔が画面の左右ど真ん中＆頭上に告知余白が残るバランス
+      // 顔にもっと寄りつつ、左下まで肩と髪でしっかり埋める密着ガチ恋アングル
       const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(headQuat).normalize();
       const side = new THREE.Vector3(1, 0, 0).applyQuaternion(headQuat).normalize();
 
       const camPos = headPos
         .clone()
-        .addScaledVector(forward, 1.08)
-        .addScaledVector(side, 0.08)
-        .add(new THREE.Vector3(0, 0.14, 0));
+        .addScaledVector(forward, 0.94)
+        .addScaledVector(side, 0.09)
+        .add(new THREE.Vector3(0, 0.12, 0));
 
+      // 両目が画面中央にバッチリ収まり、左下も綺麗に埋まる黄金比ガチ恋アングル
       const lookTarget = headPos
         .clone()
-        .addScaledVector(side, -0.055)
-        .add(new THREE.Vector3(0, 0.06, 0));
+        .addScaledVector(side, -0.028)
+        .add(new THREE.Vector3(0, 0.045, 0));
+
+      this.baseForward.copy(forward);
+      this.baseCamPos.copy(camPos);
+      this.baseLookTarget.copy(lookTarget);
+
       this.camera.position.copy(camPos);
       this.camera.lookAt(lookTarget);
 
@@ -263,10 +275,28 @@ export class NonoVrmStage {
       this.lookAtTarget.position.copy(camPos);
     } else {
       const focusY = headPos.y + 0.075;
-      this.camera.position.set(0.14, headPos.y + 0.08, 0.94);
-      this.camera.lookAt(0, focusY, 0);
+      this.baseForward.set(0, 0, 1);
+      this.baseCamPos.set(0.14, headPos.y + 0.08, 0.94);
+      this.baseLookTarget.set(0, focusY, 0);
+      this.camera.position.copy(this.baseCamPos);
+      this.camera.lookAt(this.baseLookTarget);
       this.lookAtAnchor = new THREE.Vector3(0.14, headPos.y + 0.08, 2.0);
       this.lookAtTarget.position.copy(this.lookAtAnchor);
+    }
+  }
+
+  /**
+   * 後輩モード / 彼女モード の距離感＆表情ベース切替
+   */
+  setRelationshipMode(mode) {
+    if (mode === 'girlfriend') {
+      this.targetRelationshipZoom = 0.06; // 彼女モードはさらに6cm寄る！
+      this.baseExpressions = { happy: 0.34, relaxed: 0.45, surprised: 0, sad: 0 };
+      this.setExpression('happy', 2600);
+    } else {
+      this.targetRelationshipZoom = 0;
+      this.baseExpressions = { happy: 0.19, relaxed: 0.42, surprised: 0, sad: 0 };
+      this.setExpression('neutral', 0);
     }
   }
 
@@ -368,6 +398,19 @@ export class NonoVrmStage {
         this.lookAtAnchor.y + this.smoothLookY * 0.35,
         this.lookAtAnchor.z,
       );
+    }
+
+    // 彼女モード時のさりげない寄りカメラ補間
+    if (this.baseCamPos.lengthSq() > 0) {
+      this.relationshipZoom = THREE.MathUtils.lerp(
+        this.relationshipZoom,
+        this.targetRelationshipZoom,
+        Math.min(1, delta * 4.0),
+      );
+      this.camera.position
+        .copy(this.baseCamPos)
+        .addScaledVector(this.baseForward, -this.relationshipZoom);
+      this.camera.lookAt(this.baseLookTarget);
     }
   }
 

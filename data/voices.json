@@ -1,6 +1,7 @@
 [
   {
-    "id": "v01",
+    "id": "k01",
+    "mode": "kouhai",
     "file": "./assets/voices/v01-connected.mp3",
     "text": "「わ、ほんとに繋がったっ……」",
     "expression": "surprised",
@@ -8,7 +9,8 @@
     "temp": "37.2℃"
   },
   {
-    "id": "v02",
+    "id": "k02",
+    "mode": "kouhai",
     "file": "./assets/voices/v02-greeting.mp3",
     "text": "「…あ、あのっ…こんばんは…私、です…」",
     "expression": "happy",
@@ -16,7 +18,8 @@
     "temp": "37.4℃"
   },
   {
-    "id": "v03",
+    "id": "k03",
+    "mode": "kouhai",
     "file": "./assets/voices/v03-close-voice.mp3",
     "text": "「こんなに声が近いの、ドキドキしますね…耳が、むずむずする…」",
     "expression": "relaxed",
@@ -24,7 +27,8 @@
     "temp": "37.7℃"
   },
   {
-    "id": "v04",
+    "id": "k04",
+    "mode": "kouhai",
     "file": "./assets/voices/v04-senpai-voice.mp3",
     "text": "「……先輩の声、だからかな…」",
     "expression": "relaxed",
@@ -32,11 +36,39 @@
     "temp": "38.0℃"
   },
   {
-    "id": "v05",
+    "id": "k05",
+    "mode": "kouhai",
     "file": "./assets/voices/v05-goodnight.mp3",
     "text": "「寝るときは、ベッド行ってくださいね。おやすみなさい、先輩…また明日…」",
     "expression": "happy",
     "fallbackImage": "./assets/images/nono-smile.png",
     "temp": "37.5℃"
+  },
+  {
+    "id": "g01",
+    "mode": "girlfriend",
+    "file": "./assets/voices/v04-senpai-voice.mp3",
+    "text": "「……先輩の声、やっぱり一番落ち着く。大好きですよ、先輩💗」",
+    "expression": "happy",
+    "fallbackImage": "./assets/images/nono-smile.png",
+    "temp": "38.1℃"
+  },
+  {
+    "id": "g02",
+    "mode": "girlfriend",
+    "file": "./assets/voices/v03-close-voice.mp3",
+    "text": "「ねぇ先輩、今夜もずっと繋いだままでいいですか？ 声、もっと近くで聴きたいな…」",
+    "expression": "relaxed",
+    "fallbackImage": "./assets/images/nono-normal.png",
+    "temp": "38.2℃"
+  },
+  {
+    "id": "g03",
+    "mode": "girlfriend",
+    "file": "./assets/voices/v05-goodnight.mp3",
+    "text": "「今日も一日おつかれさま。ほら、このまま寝落ちするまでそばにいますからね…おやすみなさい💗」",
+    "expression": "happy",
+    "fallbackImage": "./assets/images/nono-sleep.png",
+    "temp": "38.4℃"
   }
 ]

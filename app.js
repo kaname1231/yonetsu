@@ -12,6 +12,7 @@ let sceneIdx = 0;
 let voiceIdx = -1;
 let loveCount = 1;
 let vrmMode = '3d'; // '3d' | '2d'
+let relMode = 'kouhai'; // 'kouhai' | 'girlfriend'
 let vrmStage = null;
 
 // Web Audio API リップシンク用
@@ -315,15 +316,47 @@ function startLipSyncLoop() {
   lipSyncRaf = requestAnimationFrame(tick);
 }
 
-function playNextVoice(event) {
-  if (voices.length === 0) return;
+function getModeVoices() {
+  const filtered = voices.filter((v) => (v.mode || 'kouhai') === relMode);
+  return filtered.length > 0 ? filtered : voices;
+}
 
-  voiceIdx = (voiceIdx + 1) % voices.length;
+function toggleRelationshipMode(e) {
+  e?.stopPropagation();
+  relMode = relMode === 'kouhai' ? 'girlfriend' : 'kouhai';
+  voiceIdx = -1;
+
+  const btn = document.getElementById('relModeBtn');
+  const card = document.getElementById('dialogueCard');
+  if (relMode === 'girlfriend') {
+    btn.textContent = '💗 彼女モード ⇄';
+    btn.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/40 hover:bg-rose-500/55 border border-pink-200/60 text-white transition cursor-pointer whitespace-nowrap';
+    card.style.borderColor = 'rgba(244, 114, 182, 0.65)';
+    document.getElementById('hudTemp').textContent = '38.0℃';
+    document.getElementById('dialogueText').textContent =
+      '「先輩、おつかれさま💗 ねぇ、もう少し近くでお話しよ？ 今夜もずっと一緒にいようね」';
+  } else {
+    btn.textContent = '🎀 後輩モード ⇄';
+    btn.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 hover:bg-rose-500/30 border border-rose-200/35 text-rose-100 transition cursor-pointer whitespace-nowrap';
+    card.style.borderColor = '';
+    document.getElementById('hudTemp').textContent = '37.2℃';
+    document.getElementById('dialogueText').textContent =
+      '「わ、ほんとに繋がったっ……先輩、起きてたんですね。今夜も23時、少しだけお話しましょ？」';
+  }
+
+  vrmStage?.setRelationshipMode(relMode);
+}
+
+function playNextVoice(event) {
+  const pool = getModeVoices();
+  if (pool.length === 0) return;
+
+  voiceIdx = (voiceIdx + 1) % pool.length;
   loveCount++;
-  const item = voices[voiceIdx];
+  const item = pool[voiceIdx];
 
   document.getElementById('dialogueText').textContent = item.text;
-  document.getElementById('hudTemp').textContent = item.temp || '37.4℃';
+  document.getElementById('hudTemp').textContent = item.temp || (relMode === 'girlfriend' ? '38.1℃' : '37.4℃');
   document.getElementById('loveHeart').textContent = `♡ × ${loveCount}`;
   document.getElementById('voiceHint').textContent = '再生中…';
   document.getElementById('nono2dImg').src = item.fallbackImage || './assets/images/nono-normal.png';
@@ -337,7 +370,7 @@ function playNextVoice(event) {
     const rect = canvas.getBoundingClientRect();
     const el = document.createElement('span');
     el.className = 'tap-heart text-rose-300 text-lg font-bold';
-    el.textContent = loveCount % 2 === 0 ? '♡' : '✨';
+    el.textContent = relMode === 'girlfriend' ? '💗' : (loveCount % 2 === 0 ? '♡' : '✨');
     el.style.left = `${event.clientX - rect.left}px`;
     el.style.top = `${event.clientY - rect.top}px`;
     canvas.appendChild(el);
@@ -350,7 +383,7 @@ function playNextVoice(event) {
     activeAudio.crossOrigin = 'anonymous';
     activeAudio.addEventListener('ended', () => {
       vrmStage?.setMouthLevel(0);
-      document.getElementById('voiceHint').textContent = 'タップで次の声 🔊';
+      document.getElementById('voiceHint').textContent = '🔊';
       document.getElementById('voiceWave').classList.add('hidden');
       document.getElementById('voiceWave').classList.remove('inline-flex');
     });
@@ -374,7 +407,7 @@ function playNextVoice(event) {
       startLipSyncLoop();
     })
     .catch(() => {
-      document.getElementById('voiceHint').textContent = 'もう一度タップして再生 🔊';
+      document.getElementById('voiceHint').textContent = '🔊';
     });
 }
 
@@ -497,6 +530,9 @@ function bindEvents() {
     applyScene();
     closeTopLayer(sheetDialog);
   });
+
+  // 後輩 / 彼女モード切替ボタン（親カードのボイス再生と衝突しないようstopPropagation）
+  document.getElementById('relModeBtn').addEventListener('click', toggleRelationshipMode);
 
   // 乃々ちゃんタップ＆セリフ枠タップでボイス再生
   const stage = document.getElementById('characterStage');
