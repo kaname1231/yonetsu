@@ -102,6 +102,16 @@ function toggleDiveMode(e) {
   diveMode = diveMode === 'stayup' ? 'soine' : 'stayup';
   voiceIdx = -1;
 
+  if (activeAudio && !activeAudio.paused) {
+    activeAudio.pause();
+    vrmStage?.setMouthLevel(0);
+    const wave = document.getElementById('voiceWave');
+    wave.classList.add('hidden');
+    wave.classList.remove('inline-flex');
+    const hint = document.getElementById('voiceHint');
+    if (hint) hint.textContent = '🔊';
+  }
+
   const btn = document.getElementById('diveModeBtn');
   const card = document.getElementById('dialogueCard');
   const bgImg = document.getElementById('sceneImg');
@@ -115,7 +125,7 @@ function toggleDiveMode(e) {
     document.getElementById('hudLoc').textContent = '添い寝・安眠モード';
     document.getElementById('hudTemp').textContent = '安眠 37.4℃';
     document.getElementById('dialogueText').textContent =
-      '「今日も一日、よく頑張ったね。……もう、目を閉じていいよ💤」';
+      '「ほら、もっとそばにおいで。……タップしたら添い寝ボイス囁いてあげるね💤」';
   } else {
     btn.textContent = '🌙 夜更かしモード ⇄';
     btn.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/25 hover:bg-teal-500/40 border border-teal-200/45 text-teal-50 transition cursor-pointer whitespace-nowrap';
@@ -125,7 +135,7 @@ function toggleDiveMode(e) {
     document.getElementById('hudLoc').textContent = scenes[sceneIdx].label;
     document.getElementById('hudTemp').textContent = '静寂 36.8℃';
     document.getElementById('dialogueText').textContent =
-      '「まだ起きてたの？ いいよ、私ももう少しだけ一緒に夜更かししてあげる🌕」';
+      '「おかえりなさい。今日も一日、おつあにゅ🌕（タップで声が聴けるよ）」';
   }
 
   vrmStage?.setDivePoseMode(diveMode);
@@ -165,7 +175,9 @@ function startLipSyncLoop() {
         const v = (dataArray[i] - 128) / 128;
         sum += v * v;
       }
-      vrmStage?.setMouthLevel(Math.min(1, Math.sqrt(sum / dataArray.length) * 6.5));
+      const rms = Math.sqrt(sum / dataArray.length);
+      const level = Math.min(1, Math.max(0, rms - 0.015) * 9.5);
+      vrmStage?.setMouthLevel(level);
     }
     lipSyncRaf = requestAnimationFrame(tick);
   };
@@ -183,7 +195,7 @@ function talkToAnnulus(event) {
   document.getElementById('dialogueText').textContent = item.text;
   document.getElementById('hudTemp').textContent = item.temp || '静寂 36.8℃';
   document.getElementById('loveHeart').textContent = `${diveMode === 'soine' ? '💤' : '🌕'} × ${heartCount}`;
-  vrmStage?.setExpression(item.expression || 'happy', 4500);
+  vrmStage?.setExpression(item.expression || 'happy', 10000);
 
   if (event && typeof event.clientX === 'number' && event.clientX > 0) {
     const canvas = document.getElementById('mobileCanvas');
@@ -206,6 +218,8 @@ function talkToAnnulus(event) {
         vrmStage?.setMouthLevel(0);
         document.getElementById('voiceWave').classList.add('hidden');
         document.getElementById('voiceWave').classList.remove('inline-flex');
+        const hint = document.getElementById('voiceHint');
+        if (hint) hint.textContent = '🔊';
       });
     }
     try { ensureAudioAnalyser(activeAudio); } catch (_) {}
@@ -216,6 +230,8 @@ function talkToAnnulus(event) {
       const wave = document.getElementById('voiceWave');
       wave.classList.remove('hidden');
       wave.classList.add('inline-flex');
+      const hint = document.getElementById('voiceHint');
+      if (hint) hint.textContent = '再生中';
       startLipSyncLoop();
     }).catch(() => {});
   }

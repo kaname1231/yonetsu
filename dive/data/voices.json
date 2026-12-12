@@ -2,56 +2,72 @@
   {
     "id": "s01",
     "mode": "stayup",
-    "file": "",
-    "text": "「まだ起きてたの？ いいよ、私ももう少しだけ一緒に夜更かししてあげる🌕」",
+    "file": "../assets/voices/dive/s01-okaeri.mp3",
+    "text": "「おかえりなさい。今日も一日、おつあにゅ🌕」",
     "expression": "happy",
-    "temp": "深月 23:00"
+    "temp": "深月 36.8℃"
   },
   {
     "id": "s02",
     "mode": "stayup",
-    "file": "",
-    "text": "「作業おつかれさま。肩に力入ってない？ たまには深呼吸して、あったかいものでも飲もっか」",
-    "expression": "relaxed",
-    "temp": "静寂 36.8℃"
+    "file": "../assets/voices/dive/s02-matteta.mp3",
+    "text": "「あなたを待ってたんだよ。今、どんなこと考えてる？」",
+    "expression": "happy",
+    "temp": "夜更かし 37.0℃"
   },
   {
     "id": "s03",
     "mode": "stayup",
-    "file": "",
-    "text": "「ふふ、無理しすぎないでね。眠くなったら、いつでも『添い寝モード』に切り替えていいんだからね？」",
-    "expression": "happy",
-    "temp": "微熱 37.1℃"
+    "file": "../assets/voices/dive/s03-oshiete.mp3",
+    "text": "「今日はどんな日だったかな。あなたの過ごした一日を、私に教えて」",
+    "expression": "relaxed",
+    "temp": "静寂 36.9℃"
   },
   {
     "id": "s04",
     "mode": "stayup",
-    "file": "",
-    "text": "「あ、そういえば『夜熱』の乃々ちゃん、今夜も23時に待ってるみたいだよ。よかったら覗いてみてね🎀」",
-    "expression": "happy",
-    "temp": "深月 37.0℃"
+    "file": "../assets/voices/dive/s04-ganbariyasan.mp3",
+    "text": "「こんなになるまで頑張って……あなたはとっても頑張り屋さん」",
+    "expression": "relaxed",
+    "temp": "微熱 37.2℃"
   },
   {
     "id": "n01",
     "mode": "soine",
-    "file": "",
-    "text": "「今日も一日、よく頑張ったね。……もう、目を閉じていいよ」",
-    "expression": "relaxed",
-    "temp": "安眠 37.4℃"
+    "file": "../assets/voices/dive/n01-amaama.mp3",
+    "text": "「ほら、もっとそばにおいで。甘々タイム、しよ？」",
+    "expression": "happy",
+    "temp": "甘とろ 37.5℃"
   },
   {
     "id": "n02",
     "mode": "soine",
-    "file": "",
-    "text": "「大丈夫、ひとりじゃないよ。静かな夜の底まで、私の声がそっと寄り添うから…」",
+    "file": "../assets/voices/dive/n02-yoshiyoshi.mp3",
+    "text": "「よーしよし、なーでなで、いい子いい子」",
     "expression": "relaxed",
-    "temp": "まどろみ 37.6℃"
+    "temp": "安眠 37.4℃"
   },
   {
     "id": "n03",
     "mode": "soine",
-    "file": "",
-    "text": "「ふわぁ……声、聴きながらそのまま寝落ちしちゃっていいからね。おやすみなさい、また明日💤」",
+    "file": "../assets/voices/dive/n03-rakuni.mp3",
+    "text": "「もう、楽にしていいよ。私の隣、一緒にお布団でだらーんってなるの、気持ちいいよね」",
+    "expression": "relaxed",
+    "temp": "まどろみ 37.6℃"
+  },
+  {
+    "id": "n04",
+    "mode": "soine",
+    "file": "../assets/voices/dive/n04-nenne.mp3",
+    "text": "「あったかいね。眠くなったら、ねんねしていいから」",
+    "expression": "relaxed",
+    "temp": "ぬくもり 37.7℃"
+  },
+  {
+    "id": "n05",
+    "mode": "soine",
+    "file": "../assets/voices/dive/n05-oyasumi.mp3",
+    "text": "「よしよし、おやすみなさい。いい夢を💤」",
     "expression": "happy",
     "temp": "おやすみ 37.8℃"
   }
