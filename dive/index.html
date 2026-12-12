@@ -163,19 +163,6 @@
           </div>
         </div>
 
-        <!-- 乃々ちゃん部屋へのクイック導線ピル -->
-        <div class="flex items-center justify-between gap-2">
-          <a href="https://www.youtube.com/@annulus614" target="_blank" rel="noopener"
-             class="lp-hud px-3 py-1.5 rounded-full flex items-center gap-2 text-xs text-white hover:border-teal-300/60 transition max-w-[74%]">
-            <span class="inline-block w-2 h-2 rounded-full bg-teal-300 shrink-0"></span>
-            <span class="truncate">毎晩のおやすみボイス・ASMR・歌・朗読 ↗</span>
-          </a>
-          <a href="../"
-             class="lp-hud px-2.5 py-1.5 rounded-full text-xs text-rose-200 hover:border-rose-300/60 font-medium shrink-0 transition">
-            🎀 夜熱へ →
-          </a>
-        </div>
-
         <!-- 頭上・告知スペース（data/notice.json の enabled:true 時のみ表示） -->
         <a id="noticeBanner" href="#" target="_blank" rel="noopener"
            class="hidden lp-hud px-3 py-1.5 rounded-xl border-teal-200/35 bg-teal-950/55 text-xs text-teal-50 items-center justify-between gap-2 hover:bg-teal-900/60 transition">
@@ -274,93 +261,113 @@
 
     <div class="p-4 overflow-y-auto thin-scroll space-y-4">
 
-      <!-- PANE 1: おやすみボイス ＆ 添い寝ASMR -->
-      <section id="pane-sleep" class="sheet-pane hidden space-y-3">
-        <p class="text-xs text-slate-300 leading-relaxed m-0">
-          寂しい夜、眠れない夜に。息交じりの囁きと、意識がふわっと溶けるバイノーラル安眠誘導。
-        </p>
+      <!-- PANE 1: おやすみボイス ＆ バイノーラルASMR（2セクション分離） -->
+      <section id="pane-sleep" class="sheet-pane hidden space-y-4">
+        <!-- セクションA：おやすみボイス -->
         <div class="space-y-2 text-xs">
-          <a href="https://www.youtube.com/@annulus614/podcasts" target="_blank" rel="noopener"
+          <p class="font-bold text-teal-200 m-0">💤 おやすみボイス（流しっぱなし再生リスト）</p>
+          <a href="https://www.youtube.com/playlist?list=PLZVfsG01tMB-jwM-g1PFRFTEkojmagjJT" target="_blank" rel="noopener"
              class="flex items-center justify-between p-3 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-300/40 transition">
             <div>
               <p class="font-bold text-white m-0">【毎日更新】あにゅらすのおやすみボイス</p>
               <p class="text-teal-200/90 mt-0.5 mb-0">ポッドキャスト全192本以上・毎晩2〜3分の囁き</p>
             </div>
-            <span class="font-bold text-teal-100">▶</span>
+            <span class="font-bold text-teal-100 shrink-0 ml-2">▶</span>
           </a>
-          <a href="https://www.youtube.com/@annulus614/playlists" target="_blank" rel="noopener"
+          <a href="https://www.youtube.com/playlist?list=PLZVfsG01tMB94xcEhYS5y_kH3im5ye4zq" target="_blank" rel="noopener"
              class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
             <div>
               <p class="font-bold text-white m-0">おやすみボイス甘めDAY詰め合わせ♡</p>
-              <p class="text-slate-300 mt-0.5 mb-0">週一の甘とろ回を58本まとめた再生リスト</p>
+              <p class="text-slate-300 mt-0.5 mb-0">週一の甘とろ回・58本まとめ再生リスト</p>
             </div>
-            <span class="font-bold text-rose-200">▶</span>
+            <span class="font-bold text-rose-200 shrink-0 ml-2">▶</span>
           </a>
-          <a href="https://www.youtube.com/@annulus614/videos" target="_blank" rel="noopener"
+        </div>
+
+        <!-- セクションB：バイノーラルASMR・睡眠導入（独立枠） -->
+        <div class="space-y-2 text-xs pt-3 border-t border-white/10">
+          <p class="font-bold text-indigo-200 m-0">🎧 バイノーラルASMR・睡眠導入</p>
+          <a href="https://www.youtube.com/watch?v=JUyeFjmxhOM" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/35 border border-indigo-300/45 transition">
+            <div>
+              <p class="font-bold text-white m-0">添い寝で睡眠導入・とろける眠りへ…♡（16分）</p>
+              <p class="text-indigo-200/90 mt-0.5 mb-0">自作台本バイノーラルASMR・人気No.1動画へ直通</p>
+            </div>
+            <span class="font-bold text-indigo-100 shrink-0 ml-2">▶</span>
+          </a>
+          <a href="https://www.youtube.com/playlist?list=PLZVfsG01tMB_Bds0ay4BIin89MSDAI4gF" target="_blank" rel="noopener"
              class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
             <div>
-              <p class="font-bold text-white m-0">バイノーラルASMR・安眠誘導ナマ添い寝</p>
-              <p class="text-slate-300 mt-0.5 mb-0">自作台本の極上睡眠導入（約16分・人気No.1）</p>
+              <p class="font-bold text-white m-0">【シチュボ】睡眠導入・添い寝 再生リスト</p>
+              <p class="text-slate-300 mt-0.5 mb-0">じっくり眠りたい夜のためのASMR・添い寝10本</p>
             </div>
-            <span class="font-bold text-teal-200">▶</span>
+            <span class="font-bold text-teal-200 shrink-0 ml-2">▶</span>
           </a>
         </div>
       </section>
 
-      <!-- PANE 2: 歌・歌枠 -->
+      <!-- PANE 2: 歌・歌枠（再生リスト直通） -->
       <section id="pane-song" class="sheet-pane hidden space-y-3">
         <p class="text-xs text-slate-300 leading-relaxed m-0">
           Key作品（Kanon / CLANNAD / ヘブバン）や『化物語』、昭和歌謡、一人デュエットまで──物語の熱をそのまま歌う夜。
         </p>
         <div class="space-y-2 text-xs">
-          <a href="https://www.youtube.com/@annulus614/shorts" target="_blank" rel="noopener"
+          <a href="https://www.youtube.com/playlist?list=PLZVfsG01tMB8cRVY_bmYqyCA1HlLgfs5r" target="_blank" rel="noopener"
              class="flex items-center justify-between p-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/40 transition">
             <div>
-              <p class="font-bold text-white m-0">ショート歌ってみた（Kanon / ヘブバン / 一人デュエット）</p>
-              <p class="text-sky-200 mt-0.5 mb-0">『Last regrets』『風の辿り着く場所』『星の墓標』『秘密ドールズ』</p>
+              <p class="font-bold text-white m-0">うたってみた（フルカバー再生リスト）</p>
+              <p class="text-sky-200 mt-0.5 mb-0">『君の知らない物語』『メグメル』ほか静かな夜の名曲</p>
             </div>
-            <span class="font-bold text-sky-100">▶</span>
+            <span class="font-bold text-sky-100 shrink-0 ml-2">▶</span>
           </a>
-          <a href="https://www.youtube.com/@annulus614/videos" target="_blank" rel="noopener"
+          <a href="https://www.youtube.com/playlist?list=PLZVfsG01tMB_uMMJ94j-M5n3b5XGyx0Dx" target="_blank" rel="noopener"
              class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
             <div>
-              <p class="font-bold text-white m-0">フルカバー（君の知らない物語 / メグメル）</p>
-              <p class="text-slate-300 mt-0.5 mb-0">静かな夜に沁みる名曲カバー動画</p>
+              <p class="font-bold text-white m-0">歌枠アーカイブ（再生リスト）</p>
+              <p class="text-slate-300 mt-0.5 mb-0">深夜のゆるい耐久歌枠・弾き語り風ライブ記録</p>
             </div>
-            <span class="font-bold text-white">▶</span>
+            <span class="font-bold text-white shrink-0 ml-2">▶</span>
           </a>
-          <a href="https://www.youtube.com/@annulus614/streams" target="_blank" rel="noopener"
+          <a href="https://www.youtube.com/@annulus614/shorts" target="_blank" rel="noopener"
              class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
             <div>
-              <p class="font-bold text-white m-0">ゆるく耐久歌枠アーカイブ</p>
-              <p class="text-slate-300 mt-0.5 mb-0">深夜のまったり歌枠ライブ記録</p>
+              <p class="font-bold text-white m-0">ショート歌ってみた一覧</p>
+              <p class="text-slate-300 mt-0.5 mb-0">『Last regrets』『風の辿り着く場所』『秘密ドールズ』など</p>
             </div>
-            <span class="font-bold text-white">▶</span>
+            <span class="font-bold text-white shrink-0 ml-2">▶</span>
           </a>
         </div>
       </section>
 
-      <!-- PANE 3: 朗読・ノベルゲー実況 -->
+      <!-- PANE 3: 朗読・ノベルゲー実況（再生リスト直通） -->
       <section id="pane-story" class="sheet-pane hidden space-y-3">
         <p class="text-xs text-slate-300 leading-relaxed m-0">
-          文学作品の静かな朗読から、ディストピア百合ゲー・脱出ノベルの11時間超耐久朗読実況まで。
+          文学作品の静かな朗読から、極限脱出ノベル・朗読ライブまで。夜更かししながら物語に浸る時間。
         </p>
         <div class="space-y-2 text-xs">
-          <a href="https://www.youtube.com/@annulus614/streams" target="_blank" rel="noopener"
+          <a href="https://www.youtube.com/playlist?list=PLZVfsG01tMB8QqKbI9i5B7B9nBbUdyyA2" target="_blank" rel="noopener"
              class="flex items-center justify-between p-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-300/40 transition">
             <div>
-              <p class="font-bold text-white m-0">『早咲きのくろゆり』ディストピア百合ゲー朗読耐久</p>
-              <p class="text-indigo-200 mt-0.5 mb-0">EDまで全6回シリーズ配信</p>
+              <p class="font-bold text-white m-0">朗読（文学作品・短編 再生リスト）</p>
+              <p class="text-indigo-200 mt-0.5 mb-0">静かな語りで聴く物語の朗読アーカイブ</p>
             </div>
-            <span class="font-bold text-indigo-100">▶</span>
+            <span class="font-bold text-indigo-100 shrink-0 ml-2">▶</span>
           </a>
-          <a href="https://www.youtube.com/@annulus614/playlists" target="_blank" rel="noopener"
+          <a href="https://www.youtube.com/playlist?list=PLZVfsG01tMB-Dhdt5auMRke4UOT2--pNe" target="_blank" rel="noopener"
              class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
             <div>
-              <p class="font-bold text-white m-0">極限脱出シリーズ（999 / 善人シボウデス）＆ 銀河鉄道の夜</p>
-              <p class="text-slate-300 mt-0.5 mb-0">再生リストから一気見できます</p>
+              <p class="font-bold text-white m-0">【朗読ライブ】銀河鉄道の夜【全3本】</p>
+              <p class="text-slate-300 mt-0.5 mb-0">夜の旅をそのまま通して聴ける再生リスト</p>
             </div>
-            <span class="font-bold text-white">▶</span>
+            <span class="font-bold text-white shrink-0 ml-2">▶</span>
+          </a>
+          <a href="https://www.youtube.com/playlist?list=PLZVfsG01tMB8x4Yrpucsoj48lWfsfUdM8" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
+            <div>
+              <p class="font-bold text-white m-0">9時間9人9の扉 ゲーム実況まとめ（11本）</p>
+              <p class="text-slate-300 mt-0.5 mb-0">極限脱出シリーズを最初から一気見できる再生リスト</p>
+            </div>
+            <span class="font-bold text-white shrink-0 ml-2">▶</span>
           </a>
         </div>
         <div class="rounded-2xl overflow-hidden border border-white/15 bg-black">
@@ -393,10 +400,6 @@
                class="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-center transition">TikTok</a>
           </div>
         </div>
-        <a href="../"
-           class="block w-full py-3 rounded-xl bg-rose-500/30 hover:bg-rose-500/45 border border-rose-300/45 text-center text-xs font-bold text-rose-50 transition">
-          🎀 自作シチュボ『夜熱』佐倉乃々の部屋へ移動する →
-        </a>
       </section>
 
     </div>
