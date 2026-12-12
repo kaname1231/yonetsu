@@ -52,12 +52,13 @@ export class NonoVrmStage {
     this._tmpQuat = new THREE.Quaternion();
     this._tmpEuler = new THREE.Euler();
 
-    // 彼女モード時の距離補正（ほんのり近くなる）
+    // 彼女モード／ポーズ切替時の距離・ポーズ保持
     this.baseCamPos = new THREE.Vector3();
     this.baseLookTarget = new THREE.Vector3();
     this.baseForward = new THREE.Vector3(0, 0, 1);
     this.relationshipZoom = 0;
     this.targetRelationshipZoom = 0;
+    this.cachedPoseData = null;
 
     this._initRenderer();
   }
@@ -110,7 +111,7 @@ export class NonoVrmStage {
     this.renderer.setSize(w, h, false);
   }
 
-  async load(url, { poseUrl } = {}) {
+  async load(url, { poseUrl, initialMode = 'auto' } = {}) {
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
 
@@ -123,6 +124,7 @@ export class NonoVrmStage {
         poseData = null;
       }
     }
+    this.cachedPoseData = poseData;
 
     return new Promise((resolve, reject) => {
       loader.load(
@@ -147,14 +149,15 @@ export class NonoVrmStage {
           this.vrm = vrm;
           this.scene.add(vrm.scene);
 
-          if (poseData?.pose) {
+          const startWithPose = initialMode === 'stayup' ? false : Boolean(poseData?.pose);
+          if (startWithPose) {
             this._applyPoseJson(vrm, poseData);
           } else {
             this._applyNaturalPose(vrm);
           }
 
           this._captureBaseQuaternions(vrm);
-          this._frameCameraToPortrait(vrm, Boolean(poseData?.pose));
+          this._frameCameraToPortrait(vrm, startWithPose);
 
           if (vrm.lookAt) {
             vrm.lookAt.target = this.lookAtTarget;
@@ -211,15 +214,40 @@ export class NonoVrmStage {
   _applyNaturalPose(vrm) {
     const h = vrm.humanoid;
     if (!h) return;
+    h.resetNormalizedPose();
     const get = (name) => h.getNormalizedBoneNode(name);
     const lUpper = get('leftUpperArm');
     const rUpper = get('rightUpperArm');
     const lLower = get('leftLowerArm');
     const rLower = get('rightLowerArm');
-    if (lUpper) lUpper.rotation.set(0.14, 0.08, -1.24);
-    if (rUpper) rUpper.rotation.set(0.14, -0.08, 1.24);
-    if (lLower) lLower.rotation.set(0.16, 0.32, -0.14);
-    if (rLower) rLower.rotation.set(0.16, -0.32, 0.14);
+    const spine = get('spine');
+    const head = get('head');
+    if (lUpper) lUpper.rotation.set(0.16, 0.1, -1.24);
+    if (rUpper) rUpper.rotation.set(0.16, -0.1, 1.24);
+    if (lLower) lLower.rotation.set(0.22, 0.36, -0.14);
+    if (rLower) rLower.rotation.set(0.22, -0.36, 0.14);
+    if (spine) spine.rotation.set(0.05, 0.08, 0);
+    if (head) head.rotation.set(-0.02, -0.06, 0.055);
+  }
+
+  /**
+   * 夜更かしモード（作業見守りポーズ）⇄ 添い寝モード（寝そべりガチ恋ポーズ）切替
+   */
+  setDivePoseMode(mode) {
+    if (!this.vrm) return;
+    const isSoine = mode === 'soine' && Boolean(this.cachedPoseData?.pose);
+    if (isSoine) {
+      this._applyPoseJson(this.vrm, this.cachedPoseData);
+      this.baseExpressions = { happy: 0.25, relaxed: 0.55, surprised: 0, sad: 0 };
+      this.setExpression('relaxed', 3200);
+    } else {
+      this._applyNaturalPose(this.vrm);
+      this.baseExpressions = { happy: 0.22, relaxed: 0.22, surprised: 0, sad: 0 };
+      this.setExpression('happy', 2200);
+    }
+    this._captureBaseQuaternions(this.vrm);
+    this._frameCameraToPortrait(this.vrm, isSoine);
+    this.vrm.update(0.016);
   }
 
   _captureBaseQuaternions(vrm) {

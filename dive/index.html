@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>深月DIVE — あにゅらす🌕｜夜更かしと添い寝の部屋</title>
+  <meta name="description" content="V-Liverあにゅらす（深月DIVE）の夜更かし＆添い寝3Dポータル。毎晩のおやすみボイス・バイノーラルASMR・歌・朗読実況、そして『夜熱』への入口。" />
+  <meta name="theme-color" content="#070d14" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .dive-room-filter {
+      filter: brightness(1.06) hue-rotate(15deg) saturate(1.1);
+    }
+    .dive-soine-filter {
+      filter: brightness(0.95) saturate(1.08);
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.2/lib/three-vrm.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="stage-wrapper">
+    <!-- PC表示時の外側ぼかし背景 -->
+    <img id="outerBlurBg" src="../assets/images/bg-room.jpg" alt="" aria-hidden="true" class="outer-blur-bg" />
+
+    <!-- ============================================================ -->
+    <!-- 深月DIVE（あにゅらす版）縦型モバイルファースト ステージ -->
+    <!-- ============================================================ -->
+    <main id="mobileCanvas" class="mobile-canvas select-none">
+
+      <!-- 1. フルスクリーン空間背景 -->
+      <div class="scene-layer">
+        <img id="sceneImg" src="../assets/images/bg-room.jpg" alt="深月DIVEの夜の部屋"
+             fetchpriority="high" width="1080" height="1080" class="scene-media dive-room-filter" />
+        <div class="scene-vignette"
+             style="background: linear-gradient(180deg, rgba(6,16,28,0.42) 0%, rgba(6,16,28,0.02) 24%, rgba(6,16,28,0.06) 62%, rgba(6,14,24,0.78) 100%);"></div>
+      </div>
+
+      <!-- 2. キャラクター層（あにゅらす VRM 1.0：夜更かしポーズ ⇄ 添い寝ポーズ） -->
+      <div id="characterStage" class="character-stage" role="button" tabindex="0"
+           aria-label="あにゅらすに話しかける（タップで反応）">
+        <canvas id="vrmCanvas" class="vrm-canvas" aria-hidden="true"></canvas>
+      </div>
+
+      <!-- 3. トップHUD -->
+      <header class="hud-top">
+        <div class="flex items-start justify-between gap-2">
+          <!-- 左：リアルタイム時刻・深月ステータス -->
+          <div class="lp-hud rounded-2xl px-3 py-2 flex items-center gap-2.5 border-teal-200/25">
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-xs font-bold tracking-wider text-teal-200">深月DIVE</span>
+                <span id="hudClock" class="text-base font-mono font-bold text-white leading-none">23:00</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5 text-xs text-slate-200">
+                <span id="liveLamp" class="w-1.5 h-1.5 rounded-full bg-teal-300 call-pulse"></span>
+                <span id="hudLoc">夜更かしの部屋</span>
+              </div>
+            </div>
+            <div class="h-7 w-px bg-white/15"></div>
+            <div class="text-center">
+              <p class="text-[10px] text-teal-200/85 leading-none">沈む声</p>
+              <p id="hudTemp" class="text-xs font-mono font-bold text-teal-100 mt-0.5">静寂 36.8℃</p>
+            </div>
+          </div>
+
+          <!-- 右：3D読込状態 ＆ 場所切替 -->
+          <div class="flex items-center gap-1.5">
+            <span id="vrmStatusPill" class="lp-hud h-11 px-3 rounded-2xl text-xs font-semibold text-teal-100 flex items-center border-teal-200/25">
+              3D読込中…
+            </span>
+            <button id="sceneCycleBtn" type="button" aria-label="背景を変える"
+                    class="lp-hud h-11 px-3 rounded-2xl text-xs font-semibold text-amber-100 hover:bg-white/15 transition cursor-pointer">
+              背景 ↻
+            </button>
+          </div>
+        </div>
+
+        <!-- 乃々ちゃん部屋へのクイック導線ピル -->
+        <div class="flex items-center justify-between gap-2">
+          <a href="https://www.youtube.com/@annulus614" target="_blank" rel="noopener"
+             class="lp-hud px-3 py-1.5 rounded-full flex items-center gap-2 text-xs text-white hover:border-teal-300/60 transition max-w-[74%]">
+            <span class="inline-block w-2 h-2 rounded-full bg-teal-300 shrink-0"></span>
+            <span class="truncate">毎晩のおやすみボイス・ASMR・歌・朗読 ↗</span>
+          </a>
+          <a href="../"
+             class="lp-hud px-2.5 py-1.5 rounded-full text-xs text-rose-200 hover:border-rose-300/60 font-medium shrink-0 transition">
+            🎀 夜熱へ →
+          </a>
+        </div>
+
+        <!-- 頭上・告知スペース（data/notice.json の enabled:true 時のみ表示） -->
+        <a id="noticeBanner" href="#" target="_blank" rel="noopener"
+           class="hidden lp-hud px-3 py-1.5 rounded-xl border-teal-200/35 bg-teal-950/55 text-xs text-teal-50 items-center justify-between gap-2 hover:bg-teal-900/60 transition">
+          <span class="flex items-center gap-1.5 min-w-0">
+            <span id="noticeLabel" class="px-1.5 py-0.5 rounded bg-teal-400/25 text-teal-200 text-[10px] font-bold shrink-0">配信予告</span>
+            <span id="noticeText" class="truncate"></span>
+          </span>
+          <span class="text-teal-200 shrink-0">↗</span>
+        </a>
+      </header>
+
+      <!-- 4. ボトムエリア：セリフ枠（夜更かし⇄添い寝切替） ＋ 丸型スマホ絵文字5コマンド -->
+      <footer class="hud-bottom">
+        <div id="dialogueCard" class="lp-msgbox rounded-2xl px-4 py-3 cursor-pointer active:scale-[0.99] transition"
+             style="border-color: rgba(94, 234, 212, 0.35);"
+             role="button" tabindex="0" aria-label="あにゅらすに話しかける">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-xs font-bold tracking-wider text-teal-200 whitespace-nowrap">あにゅらす🌕</span>
+              <button id="diveModeBtn" type="button" aria-label="夜更かしモードと添い寝モードを切り替える"
+                      class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/25 hover:bg-teal-500/40 border border-teal-200/45 text-teal-50 transition cursor-pointer whitespace-nowrap">
+                🌙 夜更かしモード ⇄
+              </button>
+              <span id="voiceWave" class="voice-wave hidden items-center gap-0.5 ml-0.5" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </span>
+            </div>
+            <span id="loveHeart" class="text-xs text-teal-200 font-semibold shrink-0">🌕 × 1</span>
+          </div>
+          <p id="dialogueText" class="text-sm text-white leading-relaxed min-h-[42px] m-0">
+            「まだ起きてたの？ いいよ、私ももう少しだけ一緒に夜更かししてあげる🌕」
+          </p>
+        </div>
+
+        <!-- スマホホーム画面風のぷっくり丸型アイコン × 5コマンド -->
+        <nav class="px-1 pt-0.5 grid grid-cols-5 gap-2 text-center" aria-label="深月DIVEメニュー">
+          <button type="button" data-open-sheet="sleep" aria-label="おやすみボイス・ASMR"
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-teal-500/35 group-hover:bg-teal-500/55 group-active:scale-95 border-teal-300/60 shadow-lg shadow-teal-950/50 flex items-center justify-center text-xl transition">
+              💤
+            </span>
+            <span class="text-[11px] font-semibold text-teal-100 drop-shadow">おやすみ</span>
+          </button>
+
+          <button type="button" data-open-sheet="song" aria-label="歌・歌枠アーカイブ"
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-sky-500/30 group-hover:bg-sky-500/50 group-active:scale-95 border-sky-300/50 shadow-lg shadow-black/40 flex items-center justify-center text-xl transition">
+              🎵
+            </span>
+            <span class="text-[11px] font-medium text-slate-100 drop-shadow">歌</span>
+          </button>
+
+          <button type="button" data-open-sheet="story" aria-label="朗読・ゲーム実況"
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-indigo-500/30 group-hover:bg-indigo-500/50 group-active:scale-95 border-indigo-300/50 shadow-lg shadow-black/40 flex items-center justify-center text-xl transition">
+              📖
+            </span>
+            <span class="text-[11px] font-medium text-slate-100 drop-shadow">朗読</span>
+          </button>
+
+          <button type="button" data-open-sheet="sns" aria-label="SNS・外部リンク"
+                  class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-amber-500/25 group-hover:bg-amber-500/45 group-active:scale-95 border-amber-300/45 shadow-lg shadow-black/40 flex items-center justify-center text-xl transition">
+              🌕
+            </span>
+            <span class="text-[11px] font-medium text-slate-100 drop-shadow">SNS</span>
+          </button>
+
+          <a href="../" aria-label="夜熱（佐倉乃々の部屋）へ移動"
+             class="group flex flex-col items-center gap-1 cursor-pointer">
+            <span class="w-12 h-12 rounded-full lp-hud bg-rose-500/35 group-hover:bg-rose-500/55 group-active:scale-95 border-rose-300/60 shadow-lg shadow-rose-950/50 flex items-center justify-center text-xl transition">
+              🎀
+            </span>
+            <span class="text-[11px] font-semibold text-rose-100 drop-shadow">夜熱へ</span>
+          </a>
+        </nav>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ネイティブ <dialog> ボトムシート -->
+  <dialog id="sheetDialog" class="sheet-dialog" closedby="any" aria-labelledby="sheetTitle">
+    <div class="px-5 pt-3 pb-2.5 border-b border-white/10 shrink-0">
+      <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-2">
+        <h1 id="sheetTitle" class="text-base font-bold text-white m-0">深月DIVE</h1>
+        <button id="sheetCloseBtn" type="button" autofocus
+                class="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-slate-100 cursor-pointer transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+
+    <div class="p-4 overflow-y-auto thin-scroll space-y-4">
+
+      <!-- PANE 1: おやすみボイス ＆ 添い寝ASMR -->
+      <section id="pane-sleep" class="sheet-pane hidden space-y-3">
+        <p class="text-xs text-slate-300 leading-relaxed m-0">
+          寂しい夜、眠れない夜に。息交じりの囁きと、意識がふわっと溶けるバイノーラル安眠誘導。
+        </p>
+        <div class="space-y-2 text-xs">
+          <a href="https://www.youtube.com/@annulus614/podcasts" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-300/40 transition">
+            <div>
+              <p class="font-bold text-white m-0">【毎日更新】あにゅらすのおやすみボイス</p>
+              <p class="text-teal-200/90 mt-0.5 mb-0">ポッドキャスト全192本以上・毎晩2〜3分の囁き</p>
+            </div>
+            <span class="font-bold text-teal-100">▶</span>
+          </a>
+          <a href="https://www.youtube.com/@annulus614/playlists" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
+            <div>
+              <p class="font-bold text-white m-0">おやすみボイス甘めDAY詰め合わせ♡</p>
+              <p class="text-slate-300 mt-0.5 mb-0">週一の甘とろ回を58本まとめた再生リスト</p>
+            </div>
+            <span class="font-bold text-rose-200">▶</span>
+          </a>
+          <a href="https://www.youtube.com/@annulus614/videos" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
+            <div>
+              <p class="font-bold text-white m-0">バイノーラルASMR・安眠誘導ナマ添い寝</p>
+              <p class="text-slate-300 mt-0.5 mb-0">自作台本の極上睡眠導入（約16分・人気No.1）</p>
+            </div>
+            <span class="font-bold text-teal-200">▶</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- PANE 2: 歌・歌枠 -->
+      <section id="pane-song" class="sheet-pane hidden space-y-3">
+        <p class="text-xs text-slate-300 leading-relaxed m-0">
+          Key作品（Kanon / CLANNAD / ヘブバン）や『化物語』、昭和歌謡、一人デュエットまで──物語の熱をそのまま歌う夜。
+        </p>
+        <div class="space-y-2 text-xs">
+          <a href="https://www.youtube.com/@annulus614/shorts" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/40 transition">
+            <div>
+              <p class="font-bold text-white m-0">ショート歌ってみた（Kanon / ヘブバン / 一人デュエット）</p>
+              <p class="text-sky-200 mt-0.5 mb-0">『Last regrets』『風の辿り着く場所』『星の墓標』『秘密ドールズ』</p>
+            </div>
+            <span class="font-bold text-sky-100">▶</span>
+          </a>
+          <a href="https://www.youtube.com/@annulus614/videos" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
+            <div>
+              <p class="font-bold text-white m-0">フルカバー（君の知らない物語 / メグメル）</p>
+              <p class="text-slate-300 mt-0.5 mb-0">静かな夜に沁みる名曲カバー動画</p>
+            </div>
+            <span class="font-bold text-white">▶</span>
+          </a>
+          <a href="https://www.youtube.com/@annulus614/streams" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
+            <div>
+              <p class="font-bold text-white m-0">ゆるく耐久歌枠アーカイブ</p>
+              <p class="text-slate-300 mt-0.5 mb-0">深夜のまったり歌枠ライブ記録</p>
+            </div>
+            <span class="font-bold text-white">▶</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- PANE 3: 朗読・ノベルゲー実況 -->
+      <section id="pane-story" class="sheet-pane hidden space-y-3">
+        <p class="text-xs text-slate-300 leading-relaxed m-0">
+          文学作品の静かな朗読から、ディストピア百合ゲー・脱出ノベルの11時間超耐久朗読実況まで。
+        </p>
+        <div class="space-y-2 text-xs">
+          <a href="https://www.youtube.com/@annulus614/streams" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-300/40 transition">
+            <div>
+              <p class="font-bold text-white m-0">『早咲きのくろゆり』ディストピア百合ゲー朗読耐久</p>
+              <p class="text-indigo-200 mt-0.5 mb-0">EDまで全6回シリーズ配信</p>
+            </div>
+            <span class="font-bold text-indigo-100">▶</span>
+          </a>
+          <a href="https://www.youtube.com/@annulus614/playlists" target="_blank" rel="noopener"
+             class="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/12 border border-white/15 transition">
+            <div>
+              <p class="font-bold text-white m-0">極限脱出シリーズ（999 / 善人シボウデス）＆ 銀河鉄道の夜</p>
+              <p class="text-slate-300 mt-0.5 mb-0">再生リストから一気見できます</p>
+            </div>
+            <span class="font-bold text-white">▶</span>
+          </a>
+        </div>
+        <div class="rounded-2xl overflow-hidden border border-white/15 bg-black">
+          <video src="../assets/videos/vrm-dance.mp4" controls playsinline loading="lazy" preload="none"
+                 width="540" height="960" class="w-full max-h-[280px] object-cover"></video>
+          <p class="p-2 text-xs text-center text-teal-200 bg-white/5 m-0">【乃々 × あにゅらす】作者とキャラで踊ってみた</p>
+        </div>
+      </section>
+
+      <!-- PANE 4: SNS・外部リンク -->
+      <section id="pane-sns" class="sheet-pane hidden space-y-3">
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-[#0e2633] to-[#121629] border border-teal-300/35 space-y-3">
+          <div>
+            <p class="text-[11px] tracking-[0.2em] text-teal-300 font-semibold m-0">V-LIVER / CREATOR</p>
+            <h2 class="text-base font-bold text-white mt-0.5 mb-0">深月DIVE - あにゅらす🌕</h2>
+            <p class="text-xs text-slate-300 mt-1 mb-0 leading-relaxed">
+              静けさに沈む“声”が、今日も夜をやさしく包む。独りの夜に迷い込んだあなたをそっと導く声チャンネル。
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <a href="https://www.youtube.com/@annulus614" target="_blank" rel="noopener"
+               class="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-center transition">▶ YouTube</a>
+            <a href="https://x.com/kaname1231_1231" target="_blank" rel="noopener"
+               class="py-2.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-sky-100 text-center transition">X（本垢）</a>
+            <a href="https://www.instagram.com/annulus614/" target="_blank" rel="noopener"
+               class="py-2.5 rounded-xl bg-pink-500/25 hover:bg-pink-500/40 border border-pink-300/40 text-pink-100 text-center transition">Instagram</a>
+            <a href="https://www.tiktok.com/@annulus0614?lang=ja-JP" target="_blank" rel="noopener"
+               class="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-center transition">TikTok</a>
+          </div>
+        </div>
+        <a href="../"
+           class="block w-full py-3 rounded-xl bg-rose-500/30 hover:bg-rose-500/45 border border-rose-300/45 text-center text-xs font-bold text-rose-50 transition">
+          🎀 自作シチュボ『夜熱』佐倉乃々の部屋へ移動する →
+        </a>
+      </section>
+
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
