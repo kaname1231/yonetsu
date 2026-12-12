@@ -30,16 +30,17 @@ const scenes = [
   { key: 'sakura', label: '月夜の桜並木', img: '../assets/images/bg-sakura.jpg', filterClass: 'dive-room-filter' },
 ];
 
-// 2Dモード用スライドショーリスト
+// 2Dモード用スライドショーリスト（夜更かし：あにゅ厳選8枚 / 添い寝：26-6-21 270度回転ドアップ10枚）
 const SLIDESHOW_2D = {
   stayup: [
-    '../assets/images/dive2d/stay-idle.webp',
-    '../assets/images/dive2d/stay-okaeri.webp',
-    '../assets/images/dive2d/stay-think.webp',
-    '../assets/images/dive2d/stay-listen.webp',
-    '../assets/images/dive2d/stay-peace.webp',
-    '../assets/images/dive2d/stay-shy.webp',
-    '../assets/images/dive2d/stay-gentle.webp',
+    '../assets/images/dive2d/stay-03-hair.webp',
+    '../assets/images/dive2d/stay-01-think.webp',
+    '../assets/images/dive2d/stay-04-clasp.webp',
+    '../assets/images/dive2d/stay-02-glance.webp',
+    '../assets/images/dive2d/stay-06-listen.webp',
+    '../assets/images/dive2d/stay-05-lean.webp',
+    '../assets/images/dive2d/stay-07-stretch.webp',
+    '../assets/images/dive2d/stay-08-shy.webp',
   ],
   soine: [
     '../assets/images/dive2d/soine-01-open.webp',
@@ -415,7 +416,7 @@ function initVrm() {
 
   vrmStage.load('../assets/vrm/annulus.vrm', {
     poseUrl: '../assets/poses/annulus-summer.pose.json',
-    initialMode: 'stayup',
+    initialMode: 'dive-stayup',
   }).catch(() => {});
 
   const mobileCanvas = document.getElementById('mobileCanvas');

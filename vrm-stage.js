@@ -150,15 +150,21 @@ export class NonoVrmStage {
           this.scene.add(vrm.scene);
 
           const hasPose = Boolean(poseData?.pose || poseData?.Format === 'hapiho.pose');
-          const startWithPose = initialMode === 'stayup' ? false : hasPose;
-          if (startWithPose) {
+          if (initialMode === 'dive-stayup' && hasPose) {
             this._applyPoseJson(vrm, poseData);
+            this.baseExpressions = { happy: 0.22, relaxed: 0.34, surprised: 0, sad: 0 };
+            this.expressionWeights = { ...this.baseExpressions };
+            this._captureBaseQuaternions(vrm);
+            this._frameCameraToPortrait(vrm, true, { divePreset: 'stayup' });
+          } else if (hasPose && initialMode !== 'stayup') {
+            this._applyPoseJson(vrm, poseData);
+            this._captureBaseQuaternions(vrm);
+            this._frameCameraToPortrait(vrm, true);
           } else {
             this._applyNaturalPose(vrm);
+            this._captureBaseQuaternions(vrm);
+            this._frameCameraToPortrait(vrm, false);
           }
-
-          this._captureBaseQuaternions(vrm);
-          this._frameCameraToPortrait(vrm, startWithPose, { lowGravity: false });
 
           if (vrm.lookAt) {
             vrm.lookAt.target = this.lookAtTarget;
@@ -298,23 +304,27 @@ export class NonoVrmStage {
   }
 
   /**
-   * 夜更かしモード（作業見守りポーズ）⇄ 添い寝モード（寝そべり低重心ガチ恋ポーズ）切替
+   * 深月DIVE専用：夜更かしモード（机に顎乗せ見守りドアップ）⇄ 添い寝モード（枕元・斜め低重心）切替
    */
   setDivePoseMode(mode) {
     if (!this.vrm) return;
     const hasPose = Boolean(this.cachedPoseData?.pose || this.cachedPoseData?.Format === 'hapiho.pose');
-    const isSoine = mode === 'soine' && hasPose;
-    if (isSoine) {
+    if (hasPose) {
       this._applyPoseJson(this.vrm, this.cachedPoseData);
-      this.baseExpressions = { happy: 0.24, relaxed: 0.56, surprised: 0, sad: 0 };
-      this.setExpression('relaxed', 3200);
+      if (mode === 'soine') {
+        this.baseExpressions = { happy: 0.24, relaxed: 0.68, surprised: 0, sad: 0 };
+        this.setExpression('relaxed', 3600);
+      } else {
+        this.baseExpressions = { happy: 0.22, relaxed: 0.34, surprised: 0, sad: 0 };
+        this.setExpression('happy', 2200);
+      }
+      this._captureBaseQuaternions(this.vrm);
+      this._frameCameraToPortrait(this.vrm, true, { divePreset: mode === 'soine' ? 'soine' : 'stayup' });
     } else {
       this._applyNaturalPose(this.vrm);
-      this.baseExpressions = { happy: 0.22, relaxed: 0.22, surprised: 0, sad: 0 };
-      this.setExpression('happy', 2200);
+      this._captureBaseQuaternions(this.vrm);
+      this._frameCameraToPortrait(this.vrm, false);
     }
-    this._captureBaseQuaternions(this.vrm);
-    this._frameCameraToPortrait(this.vrm, isSoine, { lowGravity: isSoine });
     this.vrm.update(0.016);
   }
 
@@ -331,9 +341,9 @@ export class NonoVrmStage {
 
   /**
    * 顔のワールド位置・向きを基準に、斜め上目遣いのガチ恋距離へ自動フレーミング
-   * lowGravity=true のときは添い寝向けに重心を低く（キャラを画面下寄り・頭上に夜空が広がる構図）
+   * divePreset: 'stayup'（はぴほスタジオ風・顎乗せ見守りドアップ） / 'soine'（枕元・斜め低重心）
    */
-  _frameCameraToPortrait(vrm, isNesoberi, { lowGravity = false } = {}) {
+  _frameCameraToPortrait(vrm, isNesoberi, { divePreset = null } = {}) {
     vrm.scene.updateMatrixWorld(true);
     const head = vrm.humanoid?.getNormalizedBoneNode('head');
     const headPos = new THREE.Vector3(0, 1.4, 0);
@@ -344,22 +354,49 @@ export class NonoVrmStage {
       head.getWorldQuaternion(headQuat);
     }
 
+    // デフォルトは水平カメラ
+    this.camera.up.set(0, 1, 0);
+
     if (isNesoberi) {
       const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(headQuat).normalize();
       const side = new THREE.Vector3(1, 0, 0).applyQuaternion(headQuat).normalize();
 
-      if (lowGravity) {
-        // 添い寝モード：枕元目線＆低重心（口元・フリル襟までセリフ枠の上に綺麗に見せつつ、上に満月夜空が広がる！）
+      if (divePreset === 'stayup') {
+        // 夜更かしモード3D：机に両腕重ねて顎を乗せて見守る、はぴほスタジオ風ドアップ！
         const camPos = headPos
           .clone()
-          .addScaledVector(forward, 1.18)
-          .addScaledVector(side, 0.06)
-          .add(new THREE.Vector3(0, 0.05, 0));
+          .addScaledVector(forward, 0.96)
+          .addScaledVector(side, 0.08)
+          .add(new THREE.Vector3(0, 0.085, 0));
+
+        const lookTarget = headPos
+          .clone()
+          .addScaledVector(side, -0.01)
+          .add(new THREE.Vector3(0, 0.055, 0));
+
+        this.baseForward.copy(forward);
+        this.baseCamPos.copy(camPos);
+        this.baseLookTarget.copy(lookTarget);
+
+        this.camera.position.copy(camPos);
+        this.camera.lookAt(lookTarget);
+
+        this.lookAtAnchor = camPos.clone();
+        this.lookAtTarget.position.copy(camPos);
+      } else if (divePreset === 'soine') {
+        // 添い寝モード3D：枕に頭を乗せて横になった斜め低重心＆超至近距離の甘とろ目線！
+        this.camera.up.set(-0.34, 0.94, 0).normalize();
+
+        const camPos = headPos
+          .clone()
+          .addScaledVector(forward, 0.90)
+          .addScaledVector(side, 0.03)
+          .add(new THREE.Vector3(0, 0.03, 0));
 
         const lookTarget = headPos
           .clone()
           .addScaledVector(side, -0.015)
-          .add(new THREE.Vector3(0, 0.095, 0));
+          .add(new THREE.Vector3(0, 0.072, 0));
 
         this.baseForward.copy(forward);
         this.baseCamPos.copy(camPos);

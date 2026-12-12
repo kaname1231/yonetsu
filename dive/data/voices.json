@@ -3,7 +3,7 @@
     "id": "s01",
     "mode": "stayup",
     "file": "../assets/voices/dive/s01-okaeri.mp3",
-    "still": "../assets/images/dive2d/stay-okaeri.webp",
+    "still": "../assets/images/dive2d/stay-03-hair.webp",
     "text": "「おかえりなさい。今日も一日、おつあにゅ🌕」",
     "expression": "happy",
     "temp": "深月 36.8℃"
@@ -12,7 +12,7 @@
     "id": "s02",
     "mode": "stayup",
     "file": "../assets/voices/dive/s02-matteta.mp3",
-    "still": "../assets/images/dive2d/stay-think.webp",
+    "still": "../assets/images/dive2d/stay-01-think.webp",
     "text": "「あなたを待ってたんだよ。今、どんなこと考えてる？」",
     "expression": "happy",
     "temp": "夜更かし 37.0℃"
@@ -21,7 +21,7 @@
     "id": "s03",
     "mode": "stayup",
     "file": "../assets/voices/dive/s03-oshiete.mp3",
-    "still": "../assets/images/dive2d/stay-listen.webp",
+    "still": "../assets/images/dive2d/stay-06-listen.webp",
     "text": "「今日はどんな日だったかな。あなたの過ごした一日を、私に教えて」",
     "expression": "relaxed",
     "temp": "静寂 36.9℃"
@@ -30,7 +30,7 @@
     "id": "s04",
     "mode": "stayup",
     "file": "../assets/voices/dive/s04-ganbariyasan.mp3",
-    "still": "../assets/images/dive2d/stay-gentle.webp",
+    "still": "../assets/images/dive2d/stay-04-clasp.webp",
     "text": "「こんなになるまで頑張って……あなたはとっても頑張り屋さん」",
     "expression": "relaxed",
     "temp": "微熱 37.2℃"
