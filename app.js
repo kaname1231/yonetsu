@@ -31,7 +31,8 @@ const scenes = [
 
 const sheetTitles = {
   call: '📞 23時の通話ログ（全25話）',
-  records: '💌 夏の記憶（Discord・裏垢）',
+  records: '💬 夏の記憶（夜熱ディスコード）',
+  uraaka: '🔒 佐倉乃々｜@23時の記録帳（裏垢）',
   album: '🎬 映像・秘蔵パッケージ＆設定資料',
   dive: '🌕 乃々ちゃんのおすすめ：深月DIVE',
 };
@@ -402,7 +403,9 @@ function initVrm() {
     },
   });
 
-  vrmStage.load('./assets/vrm/nono.vrm').catch(() => {});
+  vrmStage.load('./assets/vrm/nono.vrm', {
+    poseUrl: './assets/poses/nesoberi.pose.json',
+  }).catch(() => {});
 
   // 3D / 2D 切替トグル
   modeBtn.addEventListener('click', () => {
@@ -541,6 +544,25 @@ function bindEvents() {
   document.getElementById('lbCloseBtn').addEventListener('click', () => closeTopLayer(lbDialog));
 }
 
+async function loadNotice() {
+  try {
+    const res = await fetch('./data/notice.json');
+    if (!res.ok) return;
+    const n = await res.json();
+    const el = document.getElementById('noticeBanner');
+    if (n?.enabled && n?.text) {
+      document.getElementById('noticeLabel').textContent = n.label || 'お知らせ';
+      document.getElementById('noticeText').textContent = n.text;
+      el.href = n.url || '#';
+      if (!n.url) el.removeAttribute('target');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+  } catch (_) {
+    // 告知未設定時は綺麗な余白のまま
+  }
+}
+
 // ============================================================
 // 起動シーケンス
 // ============================================================
@@ -562,6 +584,7 @@ async function boot() {
 
   setDay(resolveInitialDay());
   applyScene();
+  loadNotice();
   initVrm();
 }
 

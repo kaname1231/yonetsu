@@ -4,7 +4,8 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
 /**
  * 佐倉乃々 VRM 1.0 リアルタイム3Dステージ
- * - 呼吸・まばたき・SpringBone髪揺れ・視線追従(LookAt)・リップシンク・表情補間
+ * - 外部ポーズJSON（寝そべり等）適用 ＋ ベースポーズを壊さない呼吸・視線追従・SpringBone髪揺れ
+ * - リップシンク ＋ 表情補間（happy=1.0全振り / ベース表情ブレンド）
  */
 export class NonoVrmStage {
   constructor(canvas, { onProgress, onReady, onError } = {}) {
@@ -29,24 +30,27 @@ export class NonoVrmStage {
     this.lookAtTarget = new THREE.Object3D();
 
     // まばたき制御
-    this.nextBlinkAt = 2.5;
+    this.nextBlinkAt = 2.6;
     this.blinkProgress = 0;
     this.isBlinking = false;
 
-    // 表情補間制御
+    // 表情補間制御（デフォルトは寝そべりポーズ由来の優しい微笑みブレンド）
+    this.baseExpressions = { happy: 0.19, relaxed: 0.42, surprised: 0, sad: 0 };
     this.targetExpression = 'neutral';
-    this.expressionWeights = { happy: 0, relaxed: 0, surprised: 0, sad: 0 };
+    this.expressionWeights = { happy: 0.19, relaxed: 0.42, surprised: 0, sad: 0 };
     this.expressionResetTimer = null;
 
     // 音声リップシンク制御
     this.mouthOpen = 0;
     this.externalMouthLevel = 0;
 
-    // タップ時の軽い頷き・反応リアクション
+    // タップ時の軽い頷きリアクション
     this.nodEnergy = 0;
 
-    // 初期ポーズ基準角度
-    this.basePose = {};
+    // ベースポーズのクォータニオン退避（呼吸や首動きを安全に合成するため）
+    this.baseQuats = {};
+    this._tmpQuat = new THREE.Quaternion();
+    this._tmpEuler = new THREE.Euler();
 
     this._initRenderer();
   }
@@ -57,8 +61,8 @@ export class NonoVrmStage {
     const w = this.canvas.clientWidth || 430;
     const h = this.canvas.clientHeight || 820;
 
-    this.camera = new THREE.PerspectiveCamera(27, w / h, 0.1, 20);
-    this.camera.position.set(0, 1.36, 1.48);
+    this.camera = new THREE.PerspectiveCamera(26, w / h, 0.05, 20);
+    this.camera.position.set(0, 1.36, 1.0);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -72,11 +76,11 @@ export class NonoVrmStage {
     this.renderer.toneMapping = THREE.NoToneMapping;
 
     // VRM MToon の白肌・透き通る髪色・瞳をパッと明るく出す正面寄りの柔らかライティング
-    const ambient = new THREE.AmbientLight(0xfff6fa, 0.95);
+    const ambient = new THREE.AmbientLight(0xfff6fa, 0.98);
     this.scene.add(ambient);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
-    keyLight.position.set(0.35, 1.4, 2.4);
+    keyLight.position.set(0.45, 1.6, 2.4);
     this.scene.add(keyLight);
 
     const fillLight = new THREE.DirectionalLight(0xffeaf2, 0.55);
@@ -99,9 +103,19 @@ export class NonoVrmStage {
     this.renderer.setSize(w, h, false);
   }
 
-  async load(url) {
+  async load(url, { poseUrl } = {}) {
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
+
+    let poseData = null;
+    if (poseUrl) {
+      try {
+        const res = await fetch(poseUrl);
+        if (res.ok) poseData = await res.json();
+      } catch (_) {
+        poseData = null;
+      }
+    }
 
     return new Promise((resolve, reject) => {
       loader.load(
@@ -126,8 +140,14 @@ export class NonoVrmStage {
           this.vrm = vrm;
           this.scene.add(vrm.scene);
 
-          this._applyNaturalPose(vrm);
-          this._frameCameraToPortrait(vrm);
+          if (poseData?.pose) {
+            this._applyPoseJson(vrm, poseData);
+          } else {
+            this._applyNaturalPose(vrm);
+          }
+
+          this._captureBaseQuaternions(vrm);
+          this._frameCameraToPortrait(vrm, Boolean(poseData?.pose));
 
           if (vrm.lookAt) {
             vrm.lookAt.target = this.lookAtTarget;
@@ -153,60 +173,101 @@ export class NonoVrmStage {
   }
 
   /**
-   * Tポーズを解除し、肩の力を抜いた自然な立ち姿にする
+   * Unity-VRM1.pose.json を Three.js VRM 1.0（+Z前方・右手系）へ変換して適用
    */
+  _applyPoseJson(vrm, poseData) {
+    const converted = {};
+    for (const [boneName, tr] of Object.entries(poseData.pose)) {
+      if (!tr?.rotation) continue;
+      const [x, y, z, w] = tr.rotation;
+      // Unity-VRM1（Z反転軸基準）から Three.js VRM1 正規化ボーン座標へ変換
+      const q = new THREE.Quaternion(-x, -y, z, w).normalize();
+      converted[boneName] = {
+        rotation: [q.x, q.y, q.z, q.w],
+      };
+    }
+    vrm.humanoid?.setNormalizedPose(converted);
+
+    // JSON内のデフォルト表情があれば控えめなベース微笑みとして採用
+    if (Array.isArray(poseData.expressions)) {
+      const map = Object.fromEntries(poseData.expressions);
+      this.baseExpressions = {
+        happy: Math.min(0.24, Number(map.happy) || 0),
+        relaxed: Math.min(0.42, Number(map.relaxed) || 0),
+        surprised: 0,
+        sad: 0,
+      };
+      this.expressionWeights = { ...this.baseExpressions };
+    }
+  }
+
   _applyNaturalPose(vrm) {
     const h = vrm.humanoid;
     if (!h) return;
-
     const get = (name) => h.getNormalizedBoneNode(name);
     const lUpper = get('leftUpperArm');
     const rUpper = get('rightUpperArm');
     const lLower = get('leftLowerArm');
     const rLower = get('rightLowerArm');
-    const lHand = get('leftHand');
-    const rHand = get('rightHand');
-    const spine = get('spine');
-    const head = get('head');
-
-    // VRM 1.0: +Z前方時、leftUpperArmは+Xへ伸びるため負のZ回転で下ろす
-    if (lUpper) {
-      lUpper.rotation.set(0.14, 0.08, -1.24);
-      this.basePose.lUpperZ = lUpper.rotation.z;
-    }
-    if (rUpper) {
-      rUpper.rotation.set(0.14, -0.08, 1.24);
-      this.basePose.rUpperZ = rUpper.rotation.z;
-    }
+    if (lUpper) lUpper.rotation.set(0.14, 0.08, -1.24);
+    if (rUpper) rUpper.rotation.set(0.14, -0.08, 1.24);
     if (lLower) lLower.rotation.set(0.16, 0.32, -0.14);
     if (rLower) rLower.rotation.set(0.16, -0.32, 0.14);
-    if (lHand) lHand.rotation.set(0.05, 0, -0.08);
-    if (rHand) rHand.rotation.set(0.05, 0, 0.08);
-    if (spine) spine.rotation.set(0.055, 0, 0);
-    if (head) head.rotation.set(-0.02, 0, 0.035);
+  }
+
+  _captureBaseQuaternions(vrm) {
+    const h = vrm.humanoid;
+    if (!h) return;
+    for (const name of ['spine', 'chest', 'neck', 'head']) {
+      const node = h.getNormalizedBoneNode(name);
+      if (node) {
+        this.baseQuats[name] = node.quaternion.clone();
+      }
+    }
   }
 
   /**
-   * 縦画面の「ガチ恋距離」にカメラを自動フレーミング
-   * 囁きが届くくらい近く、それでいて顔が上下UIに被らず瞳が主役になる構図
+   * 顔のワールド位置・向きを基準に、斜め上目遣いのガチ恋距離へ自動フレーミング
    */
-  _frameCameraToPortrait(vrm) {
+  _frameCameraToPortrait(vrm, isNesoberi) {
     vrm.scene.updateMatrixWorld(true);
     const head = vrm.humanoid?.getNormalizedBoneNode('head');
-    const chest = vrm.humanoid?.getNormalizedBoneNode('upperChest') || vrm.humanoid?.getNormalizedBoneNode('chest');
+    const headPos = new THREE.Vector3(0, 1.4, 0);
+    const headQuat = new THREE.Quaternion();
 
-    const headPos = new THREE.Vector3(0, 1.45, 0);
-    const chestPos = new THREE.Vector3(0, 1.22, 0);
-    if (head) head.getWorldPosition(headPos);
-    if (chest) chest.getWorldPosition(chestPos);
+    if (head) {
+      head.getWorldPosition(headPos);
+      head.getWorldQuaternion(headQuat);
+    }
 
-    // 顔が画面のど真ん中に収まり、頭頂部が上部HUDに被らないガチ恋距離
-    const focusY = headPos.y + 0.075;
-    this.camera.position.set(0, headPos.y + 0.06, 0.94);
-    this.camera.lookAt(0, focusY, 0);
+    if (isNesoberi) {
+      // 顔の正面ベクトルから少し斜め・やや高めの「寝そべり上目遣いガチ恋アングル」
+      // 両サイドのボブヘアが切れず、顔が画面の左右ど真ん中＆頭上に告知余白が残るバランス
+      const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(headQuat).normalize();
+      const side = new THREE.Vector3(1, 0, 0).applyQuaternion(headQuat).normalize();
 
-    this.lookAtBaseY = headPos.y;
-    this.lookAtTarget.position.set(0, headPos.y, 2.0);
+      const camPos = headPos
+        .clone()
+        .addScaledVector(forward, 1.08)
+        .addScaledVector(side, 0.08)
+        .add(new THREE.Vector3(0, 0.14, 0));
+
+      const lookTarget = headPos
+        .clone()
+        .addScaledVector(side, -0.055)
+        .add(new THREE.Vector3(0, 0.06, 0));
+      this.camera.position.copy(camPos);
+      this.camera.lookAt(lookTarget);
+
+      this.lookAtAnchor = camPos.clone();
+      this.lookAtTarget.position.copy(camPos);
+    } else {
+      const focusY = headPos.y + 0.075;
+      this.camera.position.set(0.14, headPos.y + 0.08, 0.94);
+      this.camera.lookAt(0, focusY, 0);
+      this.lookAtAnchor = new THREE.Vector3(0.14, headPos.y + 0.08, 2.0);
+      this.lookAtTarget.position.copy(this.lookAtAnchor);
+    }
   }
 
   setPointerNormalized(nx, ny) {
@@ -214,7 +275,7 @@ export class NonoVrmStage {
     this.pointerY = THREE.MathUtils.clamp(ny, -1, 1);
   }
 
-  setExpression(name, holdMs = 4500) {
+  setExpression(name, holdMs = 4800) {
     this.targetExpression = name in this.expressionWeights ? name : 'neutral';
     this.nodEnergy = 1.0;
 
@@ -259,73 +320,62 @@ export class NonoVrmStage {
     requestAnimationFrame(animate);
   }
 
-  _updateProceduralMotion(delta, reducedMotion) {
-    const h = this.vrm.humanoid;
-    if (!h) return;
+  _applyDeltaRotation(boneName, rx, ry, rz) {
+    const node = this.vrm.humanoid?.getNormalizedBoneNode(boneName);
+    const baseQ = this.baseQuats[boneName];
+    if (!node || !baseQ) return;
+    this._tmpEuler.set(rx, ry, rz, 'XYZ');
+    this._tmpQuat.setFromEuler(this._tmpEuler);
+    node.quaternion.copy(baseQ).multiply(this._tmpQuat);
+  }
 
+  _updateProceduralMotion(delta, reducedMotion) {
     const motionScale = reducedMotion ? 0.2 : 1.0;
     const t = this.elapsed;
 
-    // 呼吸による胸と肩の微かな上下
-    const breath = Math.sin(t * 1.55) * 0.014 * motionScale;
-    const sway = Math.sin(t * 0.72) * 0.018 * motionScale;
+    // ベースポーズ（寝そべり等）を崩さずに、自然な呼吸とゆらぎを合成
+    const breath = Math.sin(t * 1.45) * 0.015 * motionScale;
+    const sway = Math.sin(t * 0.68) * 0.014 * motionScale;
 
-    const spine = h.getNormalizedBoneNode('spine');
-    const chest = h.getNormalizedBoneNode('chest');
-    const neck = h.getNormalizedBoneNode('neck');
-    const head = h.getNormalizedBoneNode('head');
-    const lUpper = h.getNormalizedBoneNode('leftUpperArm');
-    const rUpper = h.getNormalizedBoneNode('rightUpperArm');
+    this._applyDeltaRotation('spine', breath, 0, sway * 0.4);
+    this._applyDeltaRotation('chest', breath * 0.8, 0, 0);
 
-    if (spine) {
-      spine.rotation.x = 0.055 + breath;
-      spine.rotation.z = sway * 0.5;
-    }
-    if (chest) {
-      chest.rotation.x = breath * 0.8;
-    }
-    if (lUpper && this.basePose.lUpperZ !== undefined) {
-      lUpper.rotation.z = this.basePose.lUpperZ - breath * 1.1;
-    }
-    if (rUpper && this.basePose.rUpperZ !== undefined) {
-      rUpper.rotation.z = this.basePose.rUpperZ + breath * 1.1;
-    }
-
-    // 指・ポインターへの柔らかい視線と頭の追従
-    const lerpSpeed = Math.min(1, delta * 4.5);
+    const lerpSpeed = Math.min(1, delta * 4.2);
     this.smoothLookX = THREE.MathUtils.lerp(this.smoothLookX, this.pointerX, lerpSpeed);
     this.smoothLookY = THREE.MathUtils.lerp(this.smoothLookY, this.pointerY, lerpSpeed);
 
-    // タップ時のさりげない頷き
     if (this.nodEnergy > 0.001) {
       this.nodEnergy = Math.max(0, this.nodEnergy - delta * 2.2);
     }
-    const nodOffset = Math.sin(this.nodEnergy * Math.PI) * 0.065 * motionScale;
+    const nodOffset = Math.sin(this.nodEnergy * Math.PI) * 0.05 * motionScale;
 
-    if (neck) {
-      neck.rotation.y = this.smoothLookX * 0.14 * motionScale;
-      neck.rotation.x = (-this.smoothLookY * 0.08 + nodOffset * 0.5) * motionScale;
-    }
-    if (head) {
-      head.rotation.y = this.smoothLookX * 0.16 * motionScale + Math.sin(t * 0.55) * 0.02 * motionScale;
-      head.rotation.x = (-0.02 - this.smoothLookY * 0.08 + nodOffset) * motionScale;
-      head.rotation.z = (0.03 + Math.sin(t * 0.65) * 0.022) * motionScale;
-    }
-
-    // VRM LookAtターゲット更新
-    this.lookAtTarget.position.set(
-      this.smoothLookX * 0.65,
-      (this.lookAtBaseY || 1.42) + this.smoothLookY * 0.35,
-      2.0,
+    this._applyDeltaRotation(
+      'neck',
+      (-this.smoothLookY * 0.05 + nodOffset * 0.4) * motionScale,
+      this.smoothLookX * 0.08 * motionScale,
+      0,
     );
+    this._applyDeltaRotation(
+      'head',
+      (-this.smoothLookY * 0.06 + nodOffset * 0.8) * motionScale,
+      this.smoothLookX * 0.11 * motionScale + Math.sin(t * 0.55) * 0.015 * motionScale,
+      Math.sin(t * 0.62) * 0.02 * motionScale,
+    );
+
+    if (this.lookAtAnchor) {
+      this.lookAtTarget.position.set(
+        this.lookAtAnchor.x + this.smoothLookX * 0.5,
+        this.lookAtAnchor.y + this.smoothLookY * 0.35,
+        this.lookAtAnchor.z,
+      );
+    }
   }
 
   _updateBlink(delta) {
     const em = this.vrm.expressionManager;
     if (!em) return;
 
-    // 笑顔やうっとり中は目を細めているので通常まばたきを抑える
-    const suppressBlink = this.expressionWeights.happy > 0.5 || this.expressionWeights.relaxed > 0.5;
+    const suppressBlink = this.expressionWeights.happy > 0.55 || this.expressionWeights.relaxed > 0.7;
     if (suppressBlink) {
       em.setValue('blink', 0);
       return;
@@ -355,27 +405,28 @@ export class NonoVrmStage {
     const em = this.vrm.expressionManager;
     if (!em) return;
 
-    // 表情ごとの最適フル値（happy/relaxedは1.0全振りで半目にならず綺麗に笑顔にする）
-    const expressionTargets = {
-      happy: 1.0,
-      relaxed: 1.0,
-      surprised: 0.42,
-      sad: 0.55,
+    // happyは1.0全振りで可愛い三日月笑顔、neutral時はポーズ由来の優しい微笑みへ戻す
+    const activeTargets = {
+      happy: { happy: 1.0, relaxed: 0, surprised: 0, sad: 0 },
+      relaxed: { happy: 0.22, relaxed: 0.85, surprised: 0, sad: 0 },
+      surprised: { happy: 0.15, relaxed: 0, surprised: 0.38, sad: 0 },
+      sad: { happy: 0, relaxed: 0.2, surprised: 0, sad: 0.5 },
+      neutral: this.baseExpressions,
     };
 
+    const goal = activeTargets[this.targetExpression] || this.baseExpressions;
     const speed = Math.min(1, delta * 7.0);
     for (const key of Object.keys(this.expressionWeights)) {
-      const target = this.targetExpression === key ? (expressionTargets[key] ?? 1.0) : 0;
-      this.expressionWeights[key] = THREE.MathUtils.lerp(this.expressionWeights[key], target, speed);
+      this.expressionWeights[key] = THREE.MathUtils.lerp(this.expressionWeights[key], goal[key] ?? 0, speed);
       em.setValue(key, this.expressionWeights[key]);
     }
 
-    // リアルタイム音声リップシンク（笑顔中も口が開きすぎない上品な口パクに調整）
+    // リアルタイム音声リップシンク（笑顔中も上品な口パクサイズに抑える）
     const lipSpeed = Math.min(1, delta * 18.0);
     this.mouthOpen = THREE.MathUtils.lerp(this.mouthOpen, this.externalMouthLevel, lipSpeed);
 
-    const isSmiling = this.expressionWeights.happy > 0.35 || this.expressionWeights.relaxed > 0.35;
-    const maxMouth = isSmiling ? 0.24 : 0.42;
+    const isSmiling = this.expressionWeights.happy > 0.55;
+    const maxMouth = isSmiling ? 0.24 : 0.4;
 
     const aa = THREE.MathUtils.clamp(this.mouthOpen * maxMouth, 0, maxMouth);
     const oh = THREE.MathUtils.clamp(this.mouthOpen * (maxMouth * 0.4) * (0.5 + 0.5 * Math.sin(this.elapsed * 11)), 0, maxMouth * 0.45);
