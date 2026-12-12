@@ -2,15 +2,17 @@ import { NonoVrmStage } from '../vrm-stage.js';
 
 let voices = [];
 let diveMode = 'stayup'; // 'stayup'（夜更かし・作業用） | 'soine'（添い寝・睡眠用）
-let renderMode = '3d';   // '3d'（VRM） | '2d'（透過立ち絵＋うとうとまばたき）
+let renderMode = '3d';   // '3d'（VRM） | '2d'（ドアップ・クロスフェードスライドショー）
 let vrmReady = false;
 let voiceIdx = -1;
 let heartCount = 1;
 let sceneIdx = 0;
 let vrmStage = null;
 
-// 2D添い寝まばたき制御
-let blink2dTimer = null;
+// 2Dクロスフェード・スライドショー制御
+let activeSlideSlot = 'A';
+let slide2dTimer = null;
+let slide2dIdx = 0;
 let stillLockUntil = 0;
 
 // Web Audio API リップシンク用
@@ -28,13 +30,29 @@ const scenes = [
   { key: 'sakura', label: '月夜の桜並木', img: '../assets/images/bg-sakura.jpg', filterClass: 'dive-room-filter' },
 ];
 
-const STILL_2D = {
-  stayIdle: '../assets/images/dive2d/stay-idle.webp',
-  soineOpen: '../assets/images/dive2d/soine-open.webp',
-  soineHalf: '../assets/images/dive2d/soine-half.webp',
-  soineClose: '../assets/images/dive2d/soine-close.webp',
-  soineWink: '../assets/images/dive2d/soine-wink.webp',
-  soineSmile: '../assets/images/dive2d/soine-smile.webp',
+// 2Dモード用スライドショーリスト
+const SLIDESHOW_2D = {
+  stayup: [
+    '../assets/images/dive2d/stay-idle.webp',
+    '../assets/images/dive2d/stay-okaeri.webp',
+    '../assets/images/dive2d/stay-think.webp',
+    '../assets/images/dive2d/stay-listen.webp',
+    '../assets/images/dive2d/stay-peace.webp',
+    '../assets/images/dive2d/stay-shy.webp',
+    '../assets/images/dive2d/stay-gentle.webp',
+  ],
+  soine: [
+    '../assets/images/dive2d/soine-01-open.webp',
+    '../assets/images/dive2d/soine-02-smile.webp',
+    '../assets/images/dive2d/soine-04-close.webp',
+    '../assets/images/dive2d/soine-05-up-open.webp',
+    '../assets/images/dive2d/soine-06-up-close.webp',
+    '../assets/images/dive2d/soine-07-finger-wink.webp',
+    '../assets/images/dive2d/soine-08-finger-open.webp',
+    '../assets/images/dive2d/soine-09-finger-close.webp',
+    '../assets/images/dive2d/soine-10-gaze-open.webp',
+    '../assets/images/dive2d/soine-11-gaze-close.webp',
+  ],
 };
 
 const sheetTitles = {
@@ -124,14 +142,46 @@ function applySceneFilter() {
 }
 
 // ============================================================
-// 2D立ち絵モード（うとうとまばたき＆ポーズチェンジ）
+// 2Dドアップ・クロスフェードスライドショー
 // ============================================================
-function set2dStill(src, lockMs = 0) {
-  const img = document.getElementById('still2dImg');
-  if (!img || !src) return;
-  if (img.getAttribute('src') !== src) {
-    img.src = src;
+function crossfade2dStill(src, { immediate = false, lockMs = 0 } = {}) {
+  if (!src) return;
+  const slideA = document.getElementById('slide2dA');
+  const slideB = document.getElementById('slide2dB');
+  const imgA = document.getElementById('still2dImgA');
+  const imgB = document.getElementById('still2dImgB');
+  if (!slideA || !slideB || !imgA || !imgB) return;
+
+  const currentImg = activeSlideSlot === 'A' ? imgA : imgB;
+  if (currentImg.getAttribute('src') === src) {
+    if (lockMs > 0) stillLockUntil = Date.now() + lockMs;
+    return;
   }
+
+  if (immediate) {
+    currentImg.src = src;
+    if (lockMs > 0) stillLockUntil = Date.now() + lockMs;
+    return;
+  }
+
+  const nextSlot = activeSlideSlot === 'A' ? 'B' : 'A';
+  const nextSlide = nextSlot === 'A' ? slideA : slideB;
+  const prevSlide = activeSlideSlot === 'A' ? slideA : slideB;
+  const nextImg = nextSlot === 'A' ? imgA : imgB;
+
+  const swap = () => {
+    nextSlide.classList.add('is-visible');
+    prevSlide.classList.remove('is-visible');
+    activeSlideSlot = nextSlot;
+  };
+
+  nextImg.src = src;
+  if (nextImg.complete) {
+    requestAnimationFrame(swap);
+  } else {
+    nextImg.onload = () => swap();
+  }
+
   if (lockMs > 0) {
     stillLockUntil = Date.now() + lockMs;
   }
@@ -141,36 +191,21 @@ function pulse2dNod() {
   const stage2d = document.getElementById('stage2d');
   if (!stage2d) return;
   stage2d.classList.add('is-nod');
-  setTimeout(() => stage2d.classList.remove('is-nod'), 260);
+  setTimeout(() => stage2d.classList.remove('is-nod'), 300);
 }
 
-function schedule2dSoineBlink() {
-  clearTimeout(blink2dTimer);
-  if (renderMode !== '2d' || diveMode !== 'soine') return;
+function start2dSlideshow() {
+  clearInterval(slide2dTimer);
+  if (renderMode !== '2d') return;
 
-  const delay = 2600 + Math.random() * 2600;
-  blink2dTimer = setTimeout(() => {
-    if (renderMode !== '2d' || diveMode !== 'soine') return;
-    if (Date.now() < stillLockUntil) {
-      schedule2dSoineBlink();
-      return;
-    }
-    // 目開け → 半目 → 目閉じ（うとうと） → 半目 → 目開け
-    set2dStill(STILL_2D.soineHalf);
-    setTimeout(() => {
-      if (renderMode !== '2d' || diveMode !== 'soine' || Date.now() < stillLockUntil) return;
-      set2dStill(STILL_2D.soineClose);
-      setTimeout(() => {
-        if (renderMode !== '2d' || diveMode !== 'soine' || Date.now() < stillLockUntil) return;
-        set2dStill(STILL_2D.soineHalf);
-        setTimeout(() => {
-          if (renderMode !== '2d' || diveMode !== 'soine' || Date.now() < stillLockUntil) return;
-          set2dStill(STILL_2D.soineOpen);
-          schedule2dSoineBlink();
-        }, 120);
-      }, 340);
-    }, 110);
-  }, delay);
+  const intervalMs = diveMode === 'soine' ? 4600 : 5600;
+  slide2dTimer = setInterval(() => {
+    if (renderMode !== '2d') return;
+    if (Date.now() < stillLockUntil) return;
+    const list = SLIDESHOW_2D[diveMode] || SLIDESHOW_2D.stayup;
+    slide2dIdx = (slide2dIdx + 1) % list.length;
+    crossfade2dStill(list[slide2dIdx]);
+  }, intervalMs);
 }
 
 function sync2dStageVisual() {
@@ -187,15 +222,13 @@ function sync2dStageVisual() {
     btn.textContent = '2D ⇄ 3D';
     btn.className = 'lp-hud h-11 px-3 rounded-2xl text-xs font-semibold text-white bg-teal-500/35 hover:bg-teal-500/50 transition cursor-pointer border-teal-200/60';
     stillLockUntil = 0;
-    set2dStill(diveMode === 'soine' ? STILL_2D.soineOpen : STILL_2D.stayIdle);
-    if (diveMode === 'soine') {
-      schedule2dSoineBlink();
-    } else {
-      clearTimeout(blink2dTimer);
-    }
+    slide2dIdx = 0;
+    const list = SLIDESHOW_2D[diveMode] || SLIDESHOW_2D.stayup;
+    crossfade2dStill(list[0], { immediate: true });
+    start2dSlideshow();
   } else {
     stage2d.classList.remove('is-active');
-    clearTimeout(blink2dTimer);
+    clearInterval(slide2dTimer);
     vrmCanvas.style.opacity = '';
     vrmStage?.setActive(true);
     btn.textContent = vrmReady ? '3D ⇄ 2D' : '3D読込中…';
@@ -309,7 +342,7 @@ function talkToAnnulus(event) {
 
   if (renderMode === '2d') {
     if (item.still) {
-      set2dStill(item.still, 10000);
+      crossfade2dStill(item.still, { lockMs: 7500 });
     }
     pulse2dNod();
   }
@@ -336,10 +369,8 @@ function talkToAnnulus(event) {
         document.getElementById('voiceWave').classList.remove('inline-flex');
         const hint = document.getElementById('voiceHint');
         if (hint) hint.textContent = '🔊';
-        if (renderMode === '2d' && diveMode === 'soine') {
+        if (renderMode === '2d') {
           stillLockUntil = 0;
-          set2dStill(STILL_2D.soineOpen);
-          schedule2dSoineBlink();
         }
       });
     }
@@ -377,13 +408,11 @@ function initVrm() {
       }
     },
     onError: () => {
-      // 3D非対応端末では自動で2Dモードにフォールバック！
       renderMode = '2d';
       sync2dStageVisual();
     },
   });
 
-  // あにゅらす夏服ポーズ（HAPIHO Pose Studio形式）を添い寝モード用に読み込み！
   vrmStage.load('../assets/vrm/annulus.vrm', {
     poseUrl: '../assets/poses/annulus-summer.pose.json',
     initialMode: 'stayup',
@@ -455,8 +484,8 @@ async function boot() {
   updateClockHud();
   setInterval(updateClockHud, 15000);
 
-  // 2D立ち絵を軽く裏読みしておき、3D⇄2D切替を一瞬にする
-  Object.values(STILL_2D).forEach((src) => {
+  // スライドショー先頭カットを先読みしてクロスフェードを滑らかに
+  [...SLIDESHOW_2D.stayup.slice(0, 3), ...SLIDESHOW_2D.soine.slice(0, 4)].forEach((src) => {
     const img = new Image();
     img.src = src;
   });

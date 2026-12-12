@@ -39,7 +39,7 @@
     "id": "n01",
     "mode": "soine",
     "file": "../assets/voices/dive/n01-amaama.mp3",
-    "still": "../assets/images/dive2d/soine-wink.webp",
+    "still": "../assets/images/dive2d/soine-07-finger-wink.webp",
     "text": "「ほら、もっとそばにおいで。甘々タイム、しよ？」",
     "expression": "happy",
     "temp": "甘とろ 37.5℃"
@@ -48,7 +48,7 @@
     "id": "n02",
     "mode": "soine",
     "file": "../assets/voices/dive/n02-yoshiyoshi.mp3",
-    "still": "../assets/images/dive2d/soine-close.webp",
+    "still": "../assets/images/dive2d/soine-06-up-close.webp",
     "text": "「よーしよし、なーでなで、いい子いい子」",
     "expression": "relaxed",
     "temp": "安眠 37.4℃"
@@ -57,7 +57,7 @@
     "id": "n03",
     "mode": "soine",
     "file": "../assets/voices/dive/n03-rakuni.mp3",
-    "still": "../assets/images/dive2d/soine-smile.webp",
+    "still": "../assets/images/dive2d/soine-02-smile.webp",
     "text": "「もう、楽にしていいよ。私の隣、一緒にお布団でだらーんってなるの、気持ちいいよね」",
     "expression": "relaxed",
     "temp": "まどろみ 37.6℃"
@@ -66,7 +66,7 @@
     "id": "n04",
     "mode": "soine",
     "file": "../assets/voices/dive/n04-nenne.mp3",
-    "still": "../assets/images/dive2d/soine-half.webp",
+    "still": "../assets/images/dive2d/soine-10-gaze-open.webp",
     "text": "「あったかいね。眠くなったら、ねんねしていいから」",
     "expression": "relaxed",
     "temp": "ぬくもり 37.7℃"
@@ -75,7 +75,7 @@
     "id": "n05",
     "mode": "soine",
     "file": "../assets/voices/dive/n05-oyasumi.mp3",
-    "still": "../assets/images/dive2d/soine-close.webp",
+    "still": "../assets/images/dive2d/soine-11-gaze-close.webp",
     "text": "「よしよし、おやすみなさい。いい夢を💤」",
     "expression": "happy",
     "temp": "おやすみ 37.8℃"

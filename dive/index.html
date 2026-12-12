@@ -24,45 +24,59 @@
     .stage-2d {
       position: absolute;
       inset: 0;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
+      overflow: hidden;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.38s ease;
     }
     .stage-2d.is-active {
       opacity: 1;
     }
+    .stage-2d-slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 1.05s ease-in-out;
+      will-change: opacity;
+    }
+    .stage-2d-slide.is-visible {
+      opacity: 1;
+    }
+    /* 夜更かし2D：胸元〜顔を画面いっぱいに大きくズーム（頭頂軽見切れOKの迫力！） */
     .stage-2d-img {
-      width: 100%;
-      height: 82%;
-      object-fit: contain;
-      object-position: bottom center;
-      transform-origin: bottom center;
-      filter: drop-shadow(0 12px 26px rgba(4, 12, 26, 0.55));
-      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-      animation: dive2dBreathe 5.2s ease-in-out infinite;
-    }
-    .stage-2d.is-soine .stage-2d-img {
-      height: 80%;
-      width: 112%;
+      width: 128%;
       max-width: none;
-      object-fit: contain;
-      object-position: bottom center;
-      filter: drop-shadow(0 14px 28px rgba(4, 12, 26, 0.6));
-      animation: dive2dSoineBreathe 6.4s ease-in-out infinite;
+      height: 102%;
+      object-fit: cover;
+      object-position: center 12%;
+      transform-origin: center 35%;
+      filter: drop-shadow(0 12px 26px rgba(4, 12, 26, 0.55));
+      animation: dive2dBreathe 6.5s ease-in-out infinite;
     }
-    .stage-2d.is-nod .stage-2d-img {
-      transform: translateY(6px) scale(1.13);
+    /* 添い寝2D：おやすみボイス公式OBS構図そのままの超ドアップ（270度回転26-6-21シリーズ） */
+    .stage-2d.is-soine .stage-2d-img {
+      width: 106%;
+      max-width: none;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      transform-origin: center 42%;
+      filter: drop-shadow(0 14px 30px rgba(4, 12, 26, 0.65));
+      animation: dive2dSoineDrift 9.0s ease-in-out infinite;
+    }
+    .stage-2d.is-nod .stage-2d-slide.is-visible .stage-2d-img {
+      filter: drop-shadow(0 14px 30px rgba(4, 12, 26, 0.65)) brightness(1.04);
     }
     @keyframes dive2dBreathe {
-      0%, 100% { transform: translateY(-2%) scale(1.12); }
-      50% { transform: translateY(-3%) scale(1.13); }
+      0%, 100% { transform: translateY(4%) scale(1.06); }
+      50% { transform: translateY(2.6%) scale(1.09); }
     }
-    @keyframes dive2dSoineBreathe {
-      0%, 100% { transform: translateY(-4%) scale(1.12); }
-      50% { transform: translateY(-5.2%) scale(1.13); }
+    @keyframes dive2dSoineDrift {
+      0%, 100% { transform: translateY(4%) scale(1.04); }
+      50% { transform: translateY(2%) scale(1.08); }
     }
     @media (prefers-reduced-motion: reduce) {
       .stage-2d-img, .stage-2d.is-soine .stage-2d-img { animation: none; }
@@ -97,13 +111,19 @@
              style="background: linear-gradient(180deg, rgba(6,16,28,0.34) 0%, rgba(6,16,28,0.02) 26%, rgba(6,16,28,0.06) 64%, rgba(6,14,24,0.78) 100%);"></div>
       </div>
 
-      <!-- 2. キャラクター層（3D VRM 1.0 ⇄ 2D 立ち絵ライブ 切替対応） -->
+      <!-- 2. キャラクター層（3D VRM 1.0 ⇄ 2D ドアップ・スライドショー切替対応） -->
       <div id="characterStage" class="character-stage" role="button" tabindex="0"
            aria-label="あにゅらすに話しかける（タップで反応）">
         <canvas id="vrmCanvas" class="vrm-canvas" aria-hidden="true"></canvas>
         <div id="stage2d" class="stage-2d" aria-hidden="true">
-          <img id="still2dImg" src="../assets/images/dive2d/stay-idle.webp" alt="あにゅらす"
-               class="stage-2d-img" decoding="async" />
+          <div id="slide2dA" class="stage-2d-slide is-visible">
+            <img id="still2dImgA" src="../assets/images/dive2d/stay-idle.webp" alt="あにゅらす"
+                 class="stage-2d-img" decoding="async" />
+          </div>
+          <div id="slide2dB" class="stage-2d-slide">
+            <img id="still2dImgB" src="../assets/images/dive2d/stay-okaeri.webp" alt="あにゅらす"
+                 class="stage-2d-img" decoding="async" />
+          </div>
         </div>
       </div>
 
