@@ -84,16 +84,19 @@ export class NonoVrmStage {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
 
-    // VRM MToon の白肌・透き通る髪色・瞳をパッと明るく出す正面寄りの柔らかライティング
-    const ambient = new THREE.AmbientLight(0xfff6fa, 0.98);
+    // VRM MToon の白肌・透き通るミント髪・瞳をスクショ並みに明るく出す爽やかハイキー照明
+    const ambient = new THREE.AmbientLight(0xffffff, 1.55);
     this.scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
-    keyLight.position.set(0.45, 1.6, 2.4);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xf2f7ff, 0.55);
+    this.scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.95);
+    keyLight.position.set(0.35, 1.4, 2.6);
     this.scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xffeaf2, 0.55);
-    fillLight.position.set(-1.1, 1.2, 1.6);
+    const fillLight = new THREE.DirectionalLight(0xf6fbff, 0.85);
+    fillLight.position.set(-1.1, 1.1, 1.8);
     this.scene.add(fillLight);
 
     this.scene.add(this.lookAtTarget);
