@@ -2,12 +2,18 @@ import { NonoVrmStage } from '../vrm-stage.js';
 
 let voices = [];
 let diveMode = 'stayup'; // 'stayup'（夜更かし・作業用） | 'soine'（添い寝・睡眠用）
+let renderMode = '3d';   // '3d'（VRM） | '2d'（透過立ち絵＋うとうとまばたき）
+let vrmReady = false;
 let voiceIdx = -1;
 let heartCount = 1;
 let sceneIdx = 0;
 let vrmStage = null;
 
-// Web Audio API リップシンク用（あとから音声mp3を追加した瞬間から自動口パク対応！）
+// 2D添い寝まばたき制御
+let blink2dTimer = null;
+let stillLockUntil = 0;
+
+// Web Audio API リップシンク用
 let audioCtx = null;
 let analyser = null;
 let dataArray = null;
@@ -16,10 +22,20 @@ let mediaSourceNode = null;
 let lipSyncRaf = null;
 
 const scenes = [
-  { key: 'room', label: '夜更かしの部屋', img: '../assets/images/bg-room.jpg' },
-  { key: 'lounge', label: '静かな談話室', img: '../assets/images/bg-lounge.jpg' },
-  { key: 'sakura', label: '月夜の桜並木', img: '../assets/images/bg-sakura.jpg' },
+  { key: 'moon', label: '満月の夜空', img: '../assets/images/bg-moon-sky.jpg', filterClass: 'dive-moon-filter' },
+  { key: 'room', label: '夜更かしの部屋', img: '../assets/images/bg-room.jpg', filterClass: 'dive-room-filter' },
+  { key: 'lounge', label: '静かな談話室', img: '../assets/images/bg-lounge.jpg', filterClass: 'dive-room-filter' },
+  { key: 'sakura', label: '月夜の桜並木', img: '../assets/images/bg-sakura.jpg', filterClass: 'dive-room-filter' },
 ];
+
+const STILL_2D = {
+  stayIdle: '../assets/images/dive2d/stay-idle.webp',
+  soineOpen: '../assets/images/dive2d/soine-open.webp',
+  soineHalf: '../assets/images/dive2d/soine-half.webp',
+  soineClose: '../assets/images/dive2d/soine-close.webp',
+  soineWink: '../assets/images/dive2d/soine-wink.webp',
+  soineSmile: '../assets/images/dive2d/soine-smile.webp',
+};
 
 const sheetTitles = {
   sleep: '💤 おやすみボイス ＆ 添い寝ASMR',
@@ -97,10 +113,107 @@ function getModeVoices() {
   return list.length > 0 ? list : voices;
 }
 
+function applySceneFilter() {
+  const bgImg = document.getElementById('sceneImg');
+  const sc = scenes[sceneIdx];
+  bgImg.classList.remove('dive-moon-filter', 'dive-room-filter', 'dive-soine-filter');
+  bgImg.classList.add(sc.filterClass);
+  if (diveMode === 'soine') {
+    bgImg.classList.add('dive-soine-filter');
+  }
+}
+
+// ============================================================
+// 2D立ち絵モード（うとうとまばたき＆ポーズチェンジ）
+// ============================================================
+function set2dStill(src, lockMs = 0) {
+  const img = document.getElementById('still2dImg');
+  if (!img || !src) return;
+  if (img.getAttribute('src') !== src) {
+    img.src = src;
+  }
+  if (lockMs > 0) {
+    stillLockUntil = Date.now() + lockMs;
+  }
+}
+
+function pulse2dNod() {
+  const stage2d = document.getElementById('stage2d');
+  if (!stage2d) return;
+  stage2d.classList.add('is-nod');
+  setTimeout(() => stage2d.classList.remove('is-nod'), 260);
+}
+
+function schedule2dSoineBlink() {
+  clearTimeout(blink2dTimer);
+  if (renderMode !== '2d' || diveMode !== 'soine') return;
+
+  const delay = 2600 + Math.random() * 2600;
+  blink2dTimer = setTimeout(() => {
+    if (renderMode !== '2d' || diveMode !== 'soine') return;
+    if (Date.now() < stillLockUntil) {
+      schedule2dSoineBlink();
+      return;
+    }
+    // 目開け → 半目 → 目閉じ（うとうと） → 半目 → 目開け
+    set2dStill(STILL_2D.soineHalf);
+    setTimeout(() => {
+      if (renderMode !== '2d' || diveMode !== 'soine' || Date.now() < stillLockUntil) return;
+      set2dStill(STILL_2D.soineClose);
+      setTimeout(() => {
+        if (renderMode !== '2d' || diveMode !== 'soine' || Date.now() < stillLockUntil) return;
+        set2dStill(STILL_2D.soineHalf);
+        setTimeout(() => {
+          if (renderMode !== '2d' || diveMode !== 'soine' || Date.now() < stillLockUntil) return;
+          set2dStill(STILL_2D.soineOpen);
+          schedule2dSoineBlink();
+        }, 120);
+      }, 340);
+    }, 110);
+  }, delay);
+}
+
+function sync2dStageVisual() {
+  const stage2d = document.getElementById('stage2d');
+  const vrmCanvas = document.getElementById('vrmCanvas');
+  const btn = document.getElementById('renderModeBtn');
+
+  stage2d.classList.toggle('is-soine', diveMode === 'soine');
+
+  if (renderMode === '2d') {
+    stage2d.classList.add('is-active');
+    vrmCanvas.style.opacity = '0';
+    vrmStage?.setActive(false);
+    btn.textContent = '2D ⇄ 3D';
+    btn.className = 'lp-hud h-11 px-3 rounded-2xl text-xs font-semibold text-white bg-teal-500/35 hover:bg-teal-500/50 transition cursor-pointer border-teal-200/60';
+    stillLockUntil = 0;
+    set2dStill(diveMode === 'soine' ? STILL_2D.soineOpen : STILL_2D.stayIdle);
+    if (diveMode === 'soine') {
+      schedule2dSoineBlink();
+    } else {
+      clearTimeout(blink2dTimer);
+    }
+  } else {
+    stage2d.classList.remove('is-active');
+    clearTimeout(blink2dTimer);
+    vrmCanvas.style.opacity = '';
+    vrmStage?.setActive(true);
+    btn.textContent = vrmReady ? '3D ⇄ 2D' : '3D読込中…';
+    btn.className = 'lp-hud h-11 px-3 rounded-2xl text-xs font-semibold text-teal-100 hover:bg-white/15 transition cursor-pointer border-teal-200/35';
+  }
+}
+
+function toggleRenderMode(e) {
+  e?.stopPropagation();
+  renderMode = renderMode === '3d' ? '2d' : '3d';
+  sync2dStageVisual();
+}
+
 function toggleDiveMode(e) {
   e?.stopPropagation();
   diveMode = diveMode === 'stayup' ? 'soine' : 'stayup';
   voiceIdx = -1;
+  stillLockUntil = 0;
 
   if (activeAudio && !activeAudio.paused) {
     activeAudio.pause();
@@ -114,14 +227,11 @@ function toggleDiveMode(e) {
 
   const btn = document.getElementById('diveModeBtn');
   const card = document.getElementById('dialogueCard');
-  const bgImg = document.getElementById('sceneImg');
 
   if (diveMode === 'soine') {
     btn.textContent = '💤 添い寝モード ⇄';
     btn.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/40 hover:bg-indigo-500/55 border border-indigo-200/60 text-white transition cursor-pointer whitespace-nowrap';
     card.style.borderColor = 'rgba(165, 180, 252, 0.6)';
-    bgImg.classList.remove('dive-room-filter');
-    bgImg.classList.add('dive-soine-filter');
     document.getElementById('hudLoc').textContent = '添い寝・安眠モード';
     document.getElementById('hudTemp').textContent = '安眠 37.4℃';
     document.getElementById('dialogueText').textContent =
@@ -130,15 +240,15 @@ function toggleDiveMode(e) {
     btn.textContent = '🌙 夜更かしモード ⇄';
     btn.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/25 hover:bg-teal-500/40 border border-teal-200/45 text-teal-50 transition cursor-pointer whitespace-nowrap';
     card.style.borderColor = 'rgba(94, 234, 212, 0.35)';
-    bgImg.classList.remove('dive-soine-filter');
-    bgImg.classList.add('dive-room-filter');
     document.getElementById('hudLoc').textContent = scenes[sceneIdx].label;
     document.getElementById('hudTemp').textContent = '静寂 36.8℃';
     document.getElementById('dialogueText').textContent =
       '「おかえりなさい。今日も一日、おつあにゅ🌕（タップで声が聴けるよ）」';
   }
 
+  applySceneFilter();
   vrmStage?.setDivePoseMode(diveMode);
+  sync2dStageVisual();
 }
 
 function ensureAudioAnalyser(audioEl) {
@@ -197,6 +307,13 @@ function talkToAnnulus(event) {
   document.getElementById('loveHeart').textContent = `${diveMode === 'soine' ? '💤' : '🌕'} × ${heartCount}`;
   vrmStage?.setExpression(item.expression || 'happy', 10000);
 
+  if (renderMode === '2d') {
+    if (item.still) {
+      set2dStill(item.still, 10000);
+    }
+    pulse2dNod();
+  }
+
   if (event && typeof event.clientX === 'number' && event.clientX > 0) {
     const canvas = document.getElementById('mobileCanvas');
     const rect = canvas.getBoundingClientRect();
@@ -209,7 +326,6 @@ function talkToAnnulus(event) {
     setTimeout(() => el.remove(), 1050);
   }
 
-  // 音声ファイルが登録されていれば実再生＋リップシンク
   if (item.file) {
     if (!activeAudio) {
       activeAudio = new Audio();
@@ -220,6 +336,11 @@ function talkToAnnulus(event) {
         document.getElementById('voiceWave').classList.remove('inline-flex');
         const hint = document.getElementById('voiceHint');
         if (hint) hint.textContent = '🔊';
+        if (renderMode === '2d' && diveMode === 'soine') {
+          stillLockUntil = 0;
+          set2dStill(STILL_2D.soineOpen);
+          schedule2dSoineBlink();
+        }
       });
     }
     try { ensureAudioAnalyser(activeAudio); } catch (_) {}
@@ -239,22 +360,32 @@ function talkToAnnulus(event) {
 
 function initVrm() {
   const vrmCanvas = document.getElementById('vrmCanvas');
-  const statusPill = document.getElementById('vrmStatusPill');
+  const btn = document.getElementById('renderModeBtn');
 
   vrmStage = new NonoVrmStage(vrmCanvas, {
-    onProgress: (pct) => { statusPill.textContent = `3D ${pct}%`; },
+    onProgress: (pct) => {
+      if (renderMode === '3d') btn.textContent = `3D ${pct}%`;
+    },
     onReady: () => {
+      vrmReady = true;
       vrmCanvas.classList.add('is-ready');
-      statusPill.textContent = '3D表示中';
+      if (renderMode === '3d') {
+        btn.textContent = '3D ⇄ 2D';
+      }
+      if (diveMode === 'soine') {
+        vrmStage.setDivePoseMode('soine');
+      }
     },
     onError: () => {
-      statusPill.textContent = '読込エラー';
+      // 3D非対応端末では自動で2Dモードにフォールバック！
+      renderMode = '2d';
+      sync2dStageVisual();
     },
   });
 
-  // 最初は「夜更かしモード（作業見守りポーズ）」で起動し、添い寝切替時に寝そべりポーズへ変形！
+  // あにゅらす夏服ポーズ（HAPIHO Pose Studio形式）を添い寝モード用に読み込み！
   vrmStage.load('../assets/vrm/annulus.vrm', {
-    poseUrl: '../assets/poses/nesoberi.pose.json',
+    poseUrl: '../assets/poses/annulus-summer.pose.json',
     initialMode: 'stayup',
   }).catch(() => {});
 
@@ -299,12 +430,14 @@ function bindEvents() {
 
   document.getElementById('sheetCloseBtn').addEventListener('click', () => closeTopLayer(sheetDialog));
   document.getElementById('diveModeBtn').addEventListener('click', toggleDiveMode);
+  document.getElementById('renderModeBtn').addEventListener('click', toggleRenderMode);
 
   document.getElementById('sceneCycleBtn').addEventListener('click', () => {
     sceneIdx = (sceneIdx + 1) % scenes.length;
     const sc = scenes[sceneIdx];
     document.getElementById('sceneImg').src = sc.img;
     document.getElementById('outerBlurBg').src = sc.img;
+    applySceneFilter();
     if (diveMode === 'stayup') {
       document.getElementById('hudLoc').textContent = sc.label;
     }
@@ -321,6 +454,12 @@ async function boot() {
   bindEvents();
   updateClockHud();
   setInterval(updateClockHud, 15000);
+
+  // 2D立ち絵を軽く裏読みしておき、3D⇄2D切替を一瞬にする
+  Object.values(STILL_2D).forEach((src) => {
+    const img = new Image();
+    img.src = src;
+  });
 
   try {
     const res = await fetch('./data/voices.json');

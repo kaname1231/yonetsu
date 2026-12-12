@@ -3,6 +3,7 @@
     "id": "s01",
     "mode": "stayup",
     "file": "../assets/voices/dive/s01-okaeri.mp3",
+    "still": "../assets/images/dive2d/stay-okaeri.webp",
     "text": "「おかえりなさい。今日も一日、おつあにゅ🌕」",
     "expression": "happy",
     "temp": "深月 36.8℃"
@@ -11,6 +12,7 @@
     "id": "s02",
     "mode": "stayup",
     "file": "../assets/voices/dive/s02-matteta.mp3",
+    "still": "../assets/images/dive2d/stay-think.webp",
     "text": "「あなたを待ってたんだよ。今、どんなこと考えてる？」",
     "expression": "happy",
     "temp": "夜更かし 37.0℃"
@@ -19,6 +21,7 @@
     "id": "s03",
     "mode": "stayup",
     "file": "../assets/voices/dive/s03-oshiete.mp3",
+    "still": "../assets/images/dive2d/stay-listen.webp",
     "text": "「今日はどんな日だったかな。あなたの過ごした一日を、私に教えて」",
     "expression": "relaxed",
     "temp": "静寂 36.9℃"
@@ -27,6 +30,7 @@
     "id": "s04",
     "mode": "stayup",
     "file": "../assets/voices/dive/s04-ganbariyasan.mp3",
+    "still": "../assets/images/dive2d/stay-gentle.webp",
     "text": "「こんなになるまで頑張って……あなたはとっても頑張り屋さん」",
     "expression": "relaxed",
     "temp": "微熱 37.2℃"
@@ -35,6 +39,7 @@
     "id": "n01",
     "mode": "soine",
     "file": "../assets/voices/dive/n01-amaama.mp3",
+    "still": "../assets/images/dive2d/soine-wink.webp",
     "text": "「ほら、もっとそばにおいで。甘々タイム、しよ？」",
     "expression": "happy",
     "temp": "甘とろ 37.5℃"
@@ -43,6 +48,7 @@
     "id": "n02",
     "mode": "soine",
     "file": "../assets/voices/dive/n02-yoshiyoshi.mp3",
+    "still": "../assets/images/dive2d/soine-close.webp",
     "text": "「よーしよし、なーでなで、いい子いい子」",
     "expression": "relaxed",
     "temp": "安眠 37.4℃"
@@ -51,6 +57,7 @@
     "id": "n03",
     "mode": "soine",
     "file": "../assets/voices/dive/n03-rakuni.mp3",
+    "still": "../assets/images/dive2d/soine-smile.webp",
     "text": "「もう、楽にしていいよ。私の隣、一緒にお布団でだらーんってなるの、気持ちいいよね」",
     "expression": "relaxed",
     "temp": "まどろみ 37.6℃"
@@ -59,6 +66,7 @@
     "id": "n04",
     "mode": "soine",
     "file": "../assets/voices/dive/n04-nenne.mp3",
+    "still": "../assets/images/dive2d/soine-half.webp",
     "text": "「あったかいね。眠くなったら、ねんねしていいから」",
     "expression": "relaxed",
     "temp": "ぬくもり 37.7℃"
@@ -67,6 +75,7 @@
     "id": "n05",
     "mode": "soine",
     "file": "../assets/voices/dive/n05-oyasumi.mp3",
+    "still": "../assets/images/dive2d/soine-close.webp",
     "text": "「よしよし、おやすみなさい。いい夢を💤」",
     "expression": "happy",
     "temp": "おやすみ 37.8℃"

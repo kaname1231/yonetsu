@@ -149,7 +149,8 @@ export class NonoVrmStage {
           this.vrm = vrm;
           this.scene.add(vrm.scene);
 
-          const startWithPose = initialMode === 'stayup' ? false : Boolean(poseData?.pose);
+          const hasPose = Boolean(poseData?.pose || poseData?.Format === 'hapiho.pose');
+          const startWithPose = initialMode === 'stayup' ? false : hasPose;
           if (startWithPose) {
             this._applyPoseJson(vrm, poseData);
           } else {
@@ -157,7 +158,7 @@ export class NonoVrmStage {
           }
 
           this._captureBaseQuaternions(vrm);
-          this._frameCameraToPortrait(vrm, startWithPose);
+          this._frameCameraToPortrait(vrm, startWithPose, { lowGravity: false });
 
           if (vrm.lookAt) {
             vrm.lookAt.target = this.lookAtTarget;
@@ -183,9 +184,14 @@ export class NonoVrmStage {
   }
 
   /**
-   * Unity-VRM1.pose.json を Three.js VRM 1.0（+Z前方・右手系）へ変換して適用
+   * Unity-VRM1.pose.json または hapiho.pose を Three.js VRM 1.0（+Z前方・右手系）へ変換して適用
    */
   _applyPoseJson(vrm, poseData) {
+    if (poseData?.Format === 'hapiho.pose') {
+      this._applyHapihoPose(vrm, poseData);
+      return;
+    }
+
     const converted = {};
     for (const [boneName, tr] of Object.entries(poseData.pose)) {
       if (!tr?.rotation) continue;
@@ -204,6 +210,67 @@ export class NonoVrmStage {
       this.baseExpressions = {
         happy: Math.min(0.24, Number(map.happy) || 0),
         relaxed: Math.min(0.42, Number(map.relaxed) || 0),
+        surprised: 0,
+        sad: 0,
+      };
+      this.expressionWeights = { ...this.baseExpressions };
+    }
+  }
+
+  /**
+   * HAPIHO Pose Studio ネイティブ形式（Format: "hapiho.pose"）の適用
+   */
+  _applyHapihoPose(vrm, poseData) {
+    const rigBones = poseData.Rig?.Bones || [];
+    const poseBones = poseData.Bones || {};
+    const byId = new Map(rigBones.map((b) => [b.Id, b]));
+    const worldRestCache = new Map();
+
+    const getWorldRest = (id) => {
+      if (!id || !byId.has(id)) return new THREE.Quaternion();
+      if (worldRestCache.has(id)) return worldRestCache.get(id);
+      const b = byId.get(id);
+      const parentQ = getWorldRest(b.Parent);
+      const [rx, ry, rz, rw] = b.Rest?.Rotation || [0, 0, 0, 1];
+      const localQ = new THREE.Quaternion(rx, ry, rz, rw).normalize();
+      const worldQ = parentQ.clone().multiply(localQ).normalize();
+      worldRestCache.set(id, worldQ);
+      return worldQ;
+    };
+
+    const converted = {};
+    for (const b of rigBones) {
+      if (!b.Human) continue;
+      if (b.Human === 'leftEye' || b.Human === 'rightEye') continue;
+      const pb = poseBones[b.Id];
+      if (!pb?.Rotation) continue;
+
+      const parentW = getWorldRest(b.Parent);
+      const selfW = getWorldRest(b.Id);
+      const [px, py, pz, pw] = pb.Rotation;
+      const poseLocal = new THREE.Quaternion(px, py, pz, pw).normalize();
+
+      // Unityローカルポーズ → Unity正規化ポーズ回転
+      const normUnity = parentW
+        .clone()
+        .multiply(poseLocal)
+        .multiply(selfW.clone().invert())
+        .normalize();
+
+      // Unity左手系 → Three.js右手系（X鏡映: (x, -y, -z, w)）
+      const q = new THREE.Quaternion(normUnity.x, -normUnity.y, -normUnity.z, normUnity.w).normalize();
+      converted[b.Human] = {
+        rotation: [q.x, q.y, q.z, q.w],
+      };
+    }
+
+    vrm.humanoid?.resetNormalizedPose();
+    vrm.humanoid?.setNormalizedPose(converted);
+
+    if (poseData.Expressions && typeof poseData.Expressions === 'object') {
+      this.baseExpressions = {
+        happy: Math.min(0.28, Number(poseData.Expressions.happy) || 0),
+        relaxed: Math.min(0.55, Number(poseData.Expressions.relaxed) || 0),
         surprised: 0,
         sad: 0,
       };
@@ -231,14 +298,15 @@ export class NonoVrmStage {
   }
 
   /**
-   * 夜更かしモード（作業見守りポーズ）⇄ 添い寝モード（寝そべりガチ恋ポーズ）切替
+   * 夜更かしモード（作業見守りポーズ）⇄ 添い寝モード（寝そべり低重心ガチ恋ポーズ）切替
    */
   setDivePoseMode(mode) {
     if (!this.vrm) return;
-    const isSoine = mode === 'soine' && Boolean(this.cachedPoseData?.pose);
+    const hasPose = Boolean(this.cachedPoseData?.pose || this.cachedPoseData?.Format === 'hapiho.pose');
+    const isSoine = mode === 'soine' && hasPose;
     if (isSoine) {
       this._applyPoseJson(this.vrm, this.cachedPoseData);
-      this.baseExpressions = { happy: 0.25, relaxed: 0.55, surprised: 0, sad: 0 };
+      this.baseExpressions = { happy: 0.24, relaxed: 0.56, surprised: 0, sad: 0 };
       this.setExpression('relaxed', 3200);
     } else {
       this._applyNaturalPose(this.vrm);
@@ -246,7 +314,7 @@ export class NonoVrmStage {
       this.setExpression('happy', 2200);
     }
     this._captureBaseQuaternions(this.vrm);
-    this._frameCameraToPortrait(this.vrm, isSoine);
+    this._frameCameraToPortrait(this.vrm, isSoine, { lowGravity: isSoine });
     this.vrm.update(0.016);
   }
 
@@ -263,8 +331,9 @@ export class NonoVrmStage {
 
   /**
    * 顔のワールド位置・向きを基準に、斜め上目遣いのガチ恋距離へ自動フレーミング
+   * lowGravity=true のときは添い寝向けに重心を低く（キャラを画面下寄り・頭上に夜空が広がる構図）
    */
-  _frameCameraToPortrait(vrm, isNesoberi) {
+  _frameCameraToPortrait(vrm, isNesoberi, { lowGravity = false } = {}) {
     vrm.scene.updateMatrixWorld(true);
     const head = vrm.humanoid?.getNormalizedBoneNode('head');
     const headPos = new THREE.Vector3(0, 1.4, 0);
@@ -276,31 +345,55 @@ export class NonoVrmStage {
     }
 
     if (isNesoberi) {
-      // 顔にもっと寄りつつ、左下まで肩と髪でしっかり埋める密着ガチ恋アングル
       const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(headQuat).normalize();
       const side = new THREE.Vector3(1, 0, 0).applyQuaternion(headQuat).normalize();
 
-      const camPos = headPos
-        .clone()
-        .addScaledVector(forward, 0.94)
-        .addScaledVector(side, 0.09)
-        .add(new THREE.Vector3(0, 0.12, 0));
+      if (lowGravity) {
+        // 添い寝モード：枕元目線＆低重心（口元・フリル襟までセリフ枠の上に綺麗に見せつつ、上に満月夜空が広がる！）
+        const camPos = headPos
+          .clone()
+          .addScaledVector(forward, 1.18)
+          .addScaledVector(side, 0.06)
+          .add(new THREE.Vector3(0, 0.05, 0));
 
-      // 両目が画面中央にバッチリ収まり、左下も綺麗に埋まる黄金比ガチ恋アングル
-      const lookTarget = headPos
-        .clone()
-        .addScaledVector(side, -0.028)
-        .add(new THREE.Vector3(0, 0.045, 0));
+        const lookTarget = headPos
+          .clone()
+          .addScaledVector(side, -0.015)
+          .add(new THREE.Vector3(0, 0.095, 0));
 
-      this.baseForward.copy(forward);
-      this.baseCamPos.copy(camPos);
-      this.baseLookTarget.copy(lookTarget);
+        this.baseForward.copy(forward);
+        this.baseCamPos.copy(camPos);
+        this.baseLookTarget.copy(lookTarget);
 
-      this.camera.position.copy(camPos);
-      this.camera.lookAt(lookTarget);
+        this.camera.position.copy(camPos);
+        this.camera.lookAt(lookTarget);
 
-      this.lookAtAnchor = camPos.clone();
-      this.lookAtTarget.position.copy(camPos);
+        this.lookAtAnchor = camPos.clone();
+        this.lookAtTarget.position.copy(camPos);
+      } else {
+        // 顔にもっと寄りつつ、左下まで肩と髪でしっかり埋める密着ガチ恋アングル（乃々ちゃん版）
+        const camPos = headPos
+          .clone()
+          .addScaledVector(forward, 0.94)
+          .addScaledVector(side, 0.09)
+          .add(new THREE.Vector3(0, 0.12, 0));
+
+        // 両目が画面中央にバッチリ収まり、左下も綺麗に埋まる黄金比ガチ恋アングル
+        const lookTarget = headPos
+          .clone()
+          .addScaledVector(side, -0.028)
+          .add(new THREE.Vector3(0, 0.045, 0));
+
+        this.baseForward.copy(forward);
+        this.baseCamPos.copy(camPos);
+        this.baseLookTarget.copy(lookTarget);
+
+        this.camera.position.copy(camPos);
+        this.camera.lookAt(lookTarget);
+
+        this.lookAtAnchor = camPos.clone();
+        this.lookAtTarget.position.copy(camPos);
+      }
     } else {
       const focusY = headPos.y + 0.075;
       this.baseForward.set(0, 0, 1);
