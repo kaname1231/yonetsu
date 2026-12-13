@@ -1,0 +1,165 @@
+{
+  "_comment": "日替わりボイス定義。優先順位：byDate[JST実日付 MM-DD] ＞ byDay[表示中の話数] ＞ voices.json（常設）。mode は any / kouhai / girlfriend。byDate は『今夜』表示中か ?date= 指定時のみ有効。",
+  "byDate": {
+    "12-24": [],
+    "12-25": []
+  },
+  "byDay": {
+    "13": [
+      {
+        "id": "d13_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day13_01.mp3",
+        "text": "「ふふっ…先輩にそんなこと言われたら…頑張るしかないです…」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.4℃"
+      }
+    ],
+    "14": [
+      {
+        "id": "d14_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day14_01.mp3",
+        "text": "「先輩、こんばんは…今日は寝ぼけてないです…」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-normal.png",
+        "temp": "37.3℃"
+      }
+    ],
+    "15": [
+      {
+        "id": "d15_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day15_01.mp3",
+        "text": "「わたし、眠くなっちゃうみたいなんですよねぇ…」",
+        "expression": "relaxed",
+        "fallbackImage": "./assets/images/nono-sleep.png",
+        "temp": "37.6℃"
+      }
+    ],
+    "16": [
+      {
+        "id": "d16_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day16_01.mp3",
+        "text": "「ふたりとも、よくがんばりました！ えらいえらい…ふふっ」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.5℃"
+      }
+    ],
+    "17": [
+      {
+        "id": "d17_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day17_01.mp3",
+        "text": "「まだ少し、いつもより先輩の声、ふわふわしてます」",
+        "expression": "relaxed",
+        "fallbackImage": "./assets/images/nono-normal.png",
+        "temp": "37.6℃"
+      }
+    ],
+    "18": [
+      {
+        "id": "d18_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day18_01.mp3",
+        "text": "「今日は空がきれいですね…吸い込まれそうな感じ…」",
+        "expression": "relaxed",
+        "fallbackImage": "./assets/images/nono-normal.png",
+        "temp": "37.5℃"
+      }
+    ],
+    "19": [
+      {
+        "id": "d19_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day19_01.mp3",
+        "text": "「ぶー、はずれです。読書の秋です」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.4℃"
+      }
+    ],
+    "20": [
+      {
+        "id": "d20_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day20_01.mp3",
+        "text": "「夜桜、タイミング合ったら見に行きましょうね」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.7℃"
+      }
+    ],
+    "21": [
+      {
+        "id": "d21_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day21_01.mp3",
+        "text": "「…ごめんなさい、まだ、そこにいますか…？」",
+        "expression": "sad",
+        "fallbackImage": "./assets/images/nono-sleep.png",
+        "temp": "38.5℃"
+      }
+    ],
+    "22": [
+      {
+        "id": "d22_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day22_01.mp3",
+        "text": "「ねぇ、先輩…明日まで待っててくれますか？」",
+        "expression": "sad",
+        "fallbackImage": "./assets/images/nono-sleep.png",
+        "temp": "37.9℃"
+      }
+    ],
+    "23": [
+      {
+        "id": "d23_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day23_01.mp3",
+        "text": "「手、ちょっと冷たくて…気持ちいい…です」",
+        "expression": "relaxed",
+        "fallbackImage": "./assets/images/nono-normal.png",
+        "temp": "37.3℃"
+      }
+    ],
+    "24": [
+      {
+        "id": "d24_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day24_01.mp3",
+        "text": "「まだ満開じゃないけど、桜…ちゃんと咲いてます」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "36.8℃"
+      }
+    ],
+    "25": [
+      {
+        "id": "d25_01",
+        "mode": "any",
+        "badge": "✨今夜のひとこと",
+        "file": "./assets/voices/daily/day25_01.mp3",
+        "text": "「楽しみにしてました、ずっと」",
+        "expression": "relaxed",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.0℃"
+      }
+    ]
+  }
+}

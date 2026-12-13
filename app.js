@@ -6,7 +6,24 @@ import { NonoVrmStage } from './vrm-stage.js';
 let videoId = 'rQP-kYv1acQ';
 let episodes = [];
 let voices = [];
+let dailyVoices = { byDate: {}, byDay: {} }; // 日替わりボイス（daily-voices.json）
 let currentDay = 12;
+let liveDay = 12; // JST 23時基準の「今夜」
+
+// 作者テスト用URLパラメータ（?day=15 / ?date=12-25）
+const urlParams = new URLSearchParams(location.search);
+const dayOverride = (() => {
+  const n = Number(urlParams.get('day'));
+  return Number.isInteger(n) && n >= 1 && n <= 25 ? n : null;
+})();
+const dateOverride = (() => {
+  const m = /^(\d{1,2})-(\d{1,2})$/.exec(urlParams.get('date') || '');
+  if (!m) return null;
+  const mm = Number(m[1]);
+  const dd = Number(m[2]);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+  return { month: mm, day: dd, key: `${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}` };
+})();
 let currentFilter = 'all';
 let sceneIdx = 0;
 let voiceIdx = -1;
@@ -152,6 +169,12 @@ function updateClockHud() {
 }
 
 function resolveInitialDay() {
+  if (dayOverride) return dayOverride;
+  if (dateOverride) {
+    // ?date=12-25 のみ指定時は「その日の23時以降」として話数を決める
+    if (dateOverride.month === 12) return Math.max(1, Math.min(25, dateOverride.day));
+    return 12;
+  }
   const jst = getJstNow();
   if (jst.month === 12) {
     // 毎晩23時更新に合わせて、0:00〜22:59は前日23時公開回を「最新の夜」として表示
@@ -170,8 +193,21 @@ function ytUrl(sec) {
   return `https://youtu.be/${videoId}?t=${sec}`;
 }
 
+// 毎晩JST 23:00を跨いだら「今夜」を繰り上げる（スライダー操作中の別日表示は尊重）
+function checkNightRollover() {
+  if (dayOverride || dateOverride) return;
+  const next = resolveInitialDay();
+  if (next === liveDay) return;
+  const wasOnLive = currentDay === liveDay;
+  liveDay = next;
+  if (wasOnLive) setDay(next);
+}
+
 function setDay(dayNum) {
   currentDay = Math.max(1, Math.min(25, Number(dayNum) || 12));
+  // 日付が変わったら、その日の日替わりボイスが1タップ目で聴けるようにリセット
+  voiceIdx = -1;
+  setDailyBadge(null);
   const ep = episodes.find((e) => e.id === currentDay) || episodes[11];
   if (!ep) return;
 
@@ -316,15 +352,52 @@ function startLipSyncLoop() {
   lipSyncRaf = requestAnimationFrame(tick);
 }
 
+// 日替わりボイス：byDate[今日のJST MM-DD] ＞ byDay[currentDay]
+function getJstDateKey() {
+  if (dateOverride) return dateOverride.key;
+  const jst = getJstNow();
+  return `${String(jst.month).padStart(2, '0')}-${String(jst.day).padStart(2, '0')}`;
+}
+
+function getDailyVoices() {
+  const matchMode = (v) => {
+    const m = v.mode || 'any';
+    return m === 'any' || m === relMode;
+  };
+  const pick = (list) => (Array.isArray(list) ? list.filter((v) => v?.file && matchMode(v)) : []);
+
+  // 実日付枠は「通常アクセスの今夜表示中」または ?date= 指定時のみ（?day= 指定時・スライダー別日時はその話数を優先）
+  if (dateOverride || (!dayOverride && currentDay === liveDay)) {
+    const byDate = pick(dailyVoices.byDate?.[getJstDateKey()]);
+    if (byDate.length > 0) return byDate;
+  }
+  return pick(dailyVoices.byDay?.[String(currentDay)]);
+}
+
 function getModeVoices() {
   const filtered = voices.filter((v) => (v.mode || 'kouhai') === relMode);
-  return filtered.length > 0 ? filtered : voices;
+  const base = filtered.length > 0 ? filtered : voices;
+  const daily = getDailyVoices().map((v) => ({ ...v, isDaily: true }));
+  // 日替わりボイスを先頭（1タップ目）に、2タップ目以降は常設ボイスへローテーション
+  return [...daily, ...base];
+}
+
+function setDailyBadge(item) {
+  const el = document.getElementById('dailyBadge');
+  if (!el) return;
+  if (item?.isDaily) {
+    el.textContent = item.badge || '✨今夜のひとこと';
+    el.classList.remove('hidden');
+  } else {
+    el.classList.add('hidden');
+  }
 }
 
 function toggleRelationshipMode(e) {
   e?.stopPropagation();
   relMode = relMode === 'kouhai' ? 'girlfriend' : 'kouhai';
   voiceIdx = -1;
+  setDailyBadge(null);
 
   const btn = document.getElementById('relModeBtn');
   const card = document.getElementById('dialogueCard');
@@ -356,6 +429,7 @@ function playNextVoice(event) {
   const item = pool[voiceIdx];
 
   document.getElementById('dialogueText').textContent = item.text;
+  setDailyBadge(item);
   document.getElementById('hudTemp').textContent = item.temp || (relMode === 'girlfriend' ? '38.1℃' : '37.4℃');
   document.getElementById('loveHeart').textContent = `♡ × ${loveCount}`;
   document.getElementById('voiceHint').textContent = '再生中…';
@@ -383,6 +457,7 @@ function playNextVoice(event) {
     activeAudio.crossOrigin = 'anonymous';
     activeAudio.addEventListener('ended', () => {
       vrmStage?.setMouthLevel(0);
+      setDailyBadge(null);
       document.getElementById('voiceHint').textContent = '🔊';
       document.getElementById('voiceWave').classList.add('hidden');
       document.getElementById('voiceWave').classList.remove('inline-flex');
@@ -607,18 +682,32 @@ async function boot() {
   setupReducedMotionVideos();
   bindEvents();
   updateClockHud();
-  setInterval(updateClockHud, 15000);
+  setInterval(() => {
+    updateClockHud();
+    checkNightRollover();
+  }, 15000);
 
-  const [epRes, voiceRes] = await Promise.all([
+  const [epRes, voiceRes, dailyRes] = await Promise.all([
     fetch('./data/episodes.json').then((r) => r.json()),
     fetch('./data/voices.json').then((r) => r.json()),
+    // 日替わりボイスは読めなくても静かに常設ボイスのみで動作
+    fetch('./data/daily-voices.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
   ]);
 
   videoId = epRes.videoId || videoId;
   episodes = epRes.episodes || [];
   voices = voiceRes || [];
+  if (dailyRes && typeof dailyRes === 'object') {
+    dailyVoices = {
+      byDate: dailyRes.byDate && typeof dailyRes.byDate === 'object' ? dailyRes.byDate : {},
+      byDay: dailyRes.byDay && typeof dailyRes.byDay === 'object' ? dailyRes.byDay : {},
+    };
+  }
 
-  setDay(resolveInitialDay());
+  liveDay = resolveInitialDay();
+  setDay(liveDay);
   applyScene();
   loadNotice();
   initVrm();
