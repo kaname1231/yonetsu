@@ -1,8 +1,70 @@
 {
   "_comment": "日替わりボイス定義。優先順位：byDate[JST実日付 MM-DD] ＞ byDay[表示中の話数] ＞ voices.json（常設）。mode は any / kouhai / girlfriend。byDate は『今夜』表示中か ?date= 指定時のみ有効。",
   "byDate": {
-    "12-24": [],
-    "12-25": []
+    "12-24": [
+      {
+        "id": "xmas24_01",
+        "mode": "any",
+        "badge": "🎄クリスマスイブ限定",
+        "file": "./assets/voices/daily/xmas24_01.mp3",
+        "text": "「先輩、おかえりなさい。私もちょうど一息ついたところです」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.1℃"
+      },
+      {
+        "id": "xmas24_02",
+        "mode": "any",
+        "badge": "🎄クリスマスイブ限定",
+        "file": "./assets/voices/daily/xmas24_02.mp3",
+        "text": "「メリークリスマスイブ、ですね」",
+        "expression": "relaxed",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.2℃"
+      },
+      {
+        "id": "xmas24_03",
+        "mode": "any",
+        "badge": "🎄クリスマスイブ限定",
+        "file": "./assets/voices/daily/xmas24_03.mp3",
+        "text": "「…早く、会いたい…な、待ち遠しいです明日」",
+        "expression": "relaxed",
+        "fallbackImage": "./assets/images/nono-normal.png",
+        "temp": "37.6℃"
+      }
+    ],
+    "12-25": [
+      {
+        "id": "xmas25_01",
+        "mode": "any",
+        "badge": "🎄クリスマス限定",
+        "file": "./assets/voices/daily/xmas25_01.mp3",
+        "text": "「先輩、メリークリスマス🎄」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.3℃"
+      },
+      {
+        "id": "xmas25_02",
+        "mode": "any",
+        "badge": "🎄クリスマス限定",
+        "file": "./assets/voices/daily/xmas25_02.mp3",
+        "text": "「私が一番最初、ですよね？」",
+        "expression": "happy",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.4℃"
+      },
+      {
+        "id": "xmas25_03",
+        "mode": "any",
+        "badge": "🎄クリスマス限定",
+        "file": "./assets/voices/daily/xmas25_03.mp3",
+        "text": "「あの…今年も一緒なの、嬉しいんです。…大好き、ですよ♡」",
+        "expression": "relaxed",
+        "fallbackImage": "./assets/images/nono-smile.png",
+        "temp": "37.8℃"
+      }
+    ]
   },
   "byDay": {
     "13": [
